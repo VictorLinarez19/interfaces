@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configuración de tipografía</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #cfd6e1;
+      color: #1f2937;
+      padding: 32px 20px;
+    }
+
+    .contenedor { max-width: 1100px; margin: 0 auto; }
+
+    h1 { font-size: 1.6rem; margin-bottom: 4px; }
+    .subtitulo { color: #4b5563; margin-bottom: 24px; font-size: .95rem; }
+
+    .tarjeta {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #b8c1cf;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, .12);
+      padding: 24px;
+    }
+
+    .tarjeta h2 { font-size: 1.1rem; margin-bottom: 16px; }
+
+    .seccion-titulo {
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: #6b7280;
+      font-weight: 700;
+      margin: 4px 0 12px;
+    }
+
+    /* ---------- Parte superior: configuración + vista previa ---------- */
+    .grid-superior {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    /* ---------- Carga de fuentes ---------- */
+    .cargas { display: grid; gap: 12px; margin-bottom: 24px; }
+
+    .zona-carga {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 2px dashed #d1d5db;
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+
+    .zona-carga:hover, .zona-carga.arrastrando { border-color: #6366f1; background: #f5f7ff; }
+    .zona-carga.cargada { border-style: solid; border-color: #86efac; background: #f0fdf4; }
+    .zona-carga input { display: none; }
+
+    .zona-carga .icono {
+      flex: none;
+      width: 42px; height: 42px;
+      border-radius: 8px;
+      background: #e0e7ff;
+      color: #3730a3;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .zona-carga.cargada .icono { background: #dcfce7; color: #15803d; }
+
+    .zona-carga .texto { flex: 1; min-width: 0; }
+    .zona-carga .texto strong { display: block; font-size: .9rem; }
+    .zona-carga .texto span {
+      display: block;
+      font-size: .8rem;
+      color: #6b7280;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-quitar {
+      flex: none;
+      background: none;
+      border: none;
+      color: #9ca3af;
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      display: none;
+    }
+    .zona-carga.cargada .btn-quitar { display: block; }
+    .btn-quitar:hover { color: #b91c1c; background: #fee2e2; }
+
+    /* ---------- Tamaños ---------- */
+    .tamano { margin-bottom: 16px; }
+
+    .tamano-cabecera {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .tamano-cabecera label { font-size: .85rem; font-weight: 600; }
+
+    .valor-px { display: flex; align-items: center; gap: 4px; font-size: .8rem; color: #6b7280; }
+
+    .valor-px input {
+      width: 64px;
+      padding: 5px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: .85rem;
+      text-align: right;
+    }
+
+    input[type="range"] { width: 100%; accent-color: #4f46e5; }
+
+    .campo { margin-bottom: 20px; }
+
+    .campo label {
+      display: block;
+      font-size: .85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .campo input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: .95rem;
+    }
+
+    .campo input:focus, .valor-px input:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99,102,241,.2);
+    }
+
+    .separador { border: none; border-top: 1px solid #f0f0f0; margin: 8px 0 20px; }
+
+    .acciones-form { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primario { background: #4f46e5; color: #fff; }
+    .btn-secundario { background: #e5e7eb; color: #374151; }
+    .btn-editar { background: #e0e7ff; color: #3730a3; padding: 6px 12px; font-size: .8rem; }
+    .btn-eliminar { background: #fee2e2; color: #b91c1c; padding: 6px 12px; font-size: .8rem; }
+    .btn-seleccionar { background: #4f46e5; color: #fff; padding: 6px 12px; font-size: .8rem; }
+    .btn-en-uso { background: #dcfce7; color: #15803d; padding: 6px 12px; font-size: .8rem; }
+    .btn:hover { filter: brightness(.95); }
+
+    .error { color: #b91c1c; font-size: .8rem; margin-top: 6px; min-height: 1em; }
+    .campo input.invalido { border-color: #ef4444; }
+
+    /* ---------- Vista previa ---------- */
+    .preview-wrap { position: sticky; top: 20px; align-self: start; }
+
+    .preview {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 28px 28px 32px;
+      background: #fff;
+      overflow-wrap: anywhere;
+    }
+
+    .muestra-bloque + .muestra-bloque { margin-top: 22px; }
+
+    .etiqueta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: .7rem;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 6px;
+    }
+
+    .etiqueta .chip {
+      text-transform: none;
+      letter-spacing: 0;
+      background: #f3f4f6;
+      color: #4b5563;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    .pv-titulo { font-size: 48px; line-height: 1.1; font-weight: normal; }
+    .pv-subtitulo { font-size: 28px; line-height: 1.25; font-weight: normal; color: #374151; }
+    .pv-parrafo { font-size: 16px; line-height: 1.6; color: #4b5563; }
+
+    [contenteditable]:focus { outline: 2px dashed #c7d2fe; outline-offset: 4px; border-radius: 2px; }
+
+    .alfabeto {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid #f0f0f0;
+      display: grid;
+      gap: 6px;
+      color: #6b7280;
+      font-size: 18px;
+    }
+
+    .nota { color: #9ca3af; font-size: .75rem; margin-top: 8px; text-align: center; }
+
+    /* ---------- Tabla de configuraciones ---------- */
+    table { width: 100%; border-collapse: collapse; }
+
+    th, td {
+      text-align: left;
+      padding: 14px 12px;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: .9rem;
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: #6b7280;
+      background: #f9fafb;
+    }
+
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    tr.activa { background: #f5f7ff; }
+
+    .tipos { display: grid; gap: 2px; }
+    .tipos .linea { display: flex; gap: 6px; align-items: baseline; }
+    .tipos .rol { font-size: .7rem; color: #9ca3af; min-width: 44px; }
+    .tipos .nombre-fuente { font-size: 1rem; }
+
+    .estado {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: .75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .estado::before {
+      content: "";
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .estado-activa { background: #dcfce7; color: #15803d; }
+    .estado-inactiva { background: #f3f4f6; color: #6b7280; }
+
+    .celda-acciones { display: flex; gap: 8px; }
+
+    .vacio { text-align: center; color: #9ca3af; padding: 24px 0; font-size: .9rem; }
+
+    .aviso {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #1f2937; color: #fff;
+      padding: 12px 18px; border-radius: 8px;
+      font-size: .9rem;
+      opacity: 0; transform: translateY(10px);
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+    }
+    .aviso.visible { opacity: 1; transform: translateY(0); }
+    .aviso.error-aviso { background: #b91c1c; }
+
+    @media (max-width: 860px) {
+      .grid-superior { grid-template-columns: 1fr; }
+      .preview-wrap { position: static; }
+      .tabla-scroll { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="contenedor">
+    <h1>Tipografía</h1>
+    <p class="subtitulo">Carga tus fuentes .ttf, ajusta los tamaños, ponle un nombre a la configuración y revisa cómo se vería.</p>
+
+    <!-- Configuración + vista previa -->
+    <div class="grid-superior">
+      <section class="tarjeta">
+        <h2 id="tituloForm">Crear configuración</h2>
+
+        <!-- 1. Carga de tipografías -->
+        <p class="seccion-titulo">Fuentes (.ttf)</p>
+        <div class="cargas">
+          <label class="zona-carga" id="zonaTitulo">
+            <input type="file" accept=".ttf,font/ttf" id="archivoTitulo">
+            <span class="icono">T</span>
+            <span class="texto">
+              <strong>Fuente de título</strong>
+              <span id="nombreArchivoTitulo">Haz clic o arrastra un archivo .ttf</span>
+            </span>
+            <button type="button" class="btn-quitar" data-slot="titulo" title="Quitar fuente">×</button>
+          </label>
+
+          <label class="zona-carga" id="zonaTexto">
+            <input type="file" accept=".ttf,font/ttf" id="archivoTexto">
+            <span class="icono">Aa</span>
+            <span class="texto">
+              <strong>Fuente de subtítulo y párrafo</strong>
+              <span id="nombreArchivoTexto">Haz clic o arrastra un archivo .ttf</span>
+            </span>
+            <button type="button" class="btn-quitar" data-slot="texto" title="Quitar fuente">×</button>
+          </label>
+        </div>
+
+        <!-- 2. Tamaños -->
+        <p class="seccion-titulo">Tamaños (px)</p>
+
+        <div class="tamano">
+          <div class="tamano-cabecera">
+            <label for="rangoTitulo">Título</label>
+            <span class="valor-px"><input type="number" id="numTitulo" min="8" max="200"> px</span>
+          </div>
+          <input type="range" id="rangoTitulo" min="16" max="120">
+        </div>
+
+        <div class="tamano">
+          <div class="tamano-cabecera">
+            <label for="rangoSubtitulo">Subtítulo</label>
+            <span class="valor-px"><input type="number" id="numSubtitulo" min="8" max="200"> px</span>
+          </div>
+          <input type="range" id="rangoSubtitulo" min="12" max="72">
+        </div>
+
+        <div class="tamano">
+          <div class="tamano-cabecera">
+            <label for="rangoParrafo">Párrafo</label>
+            <span class="valor-px"><input type="number" id="numParrafo" min="8" max="200"> px</span>
+          </div>
+          <input type="range" id="rangoParrafo" min="10" max="32">
+        </div>
+
+        <hr class="separador">
+
+        <!-- Nombre de la configuración -->
+        <div class="campo">
+          <label for="nombreConfig">Nombre de la configuración</label>
+          <input type="text" id="nombreConfig" placeholder="Ej. Editorial clásica">
+          <p class="error" id="errorNombre"></p>
+        </div>
+
+        <div class="acciones-form">
+          <button type="button" class="btn btn-primario" id="btnGuardar">Guardar configuración</button>
+          <button type="button" class="btn btn-secundario" id="btnCancelar">Cancelar</button>
+        </div>
+      </section>
+
+      <!-- 3. Vista previa -->
+      <aside class="tarjeta preview-wrap">
+        <h2>Vista previa</h2>
+
+        <div class="preview" id="preview">
+          <div class="muestra-bloque">
+            <div class="etiqueta">Título <span class="chip" id="chipTitulo"></span></div>
+            <h1 class="pv-titulo" id="pvTitulo" contenteditable="true" spellcheck="false">Diseña con intención</h1>
+          </div>
+
+          <div class="muestra-bloque">
+            <div class="etiqueta">Subtítulo <span class="chip" id="chipSubtitulo"></span></div>
+            <h2 class="pv-subtitulo" id="pvSubtitulo" contenteditable="true" spellcheck="false">La tipografía es la voz de tu proyecto</h2>
+          </div>
+
+          <div class="muestra-bloque">
+            <div class="etiqueta">Párrafo <span class="chip" id="chipParrafo"></span></div>
+            <p class="pv-parrafo" id="pvParrafo" contenteditable="true" spellcheck="false">
+              Una buena combinación de fuentes ayuda a que el contenido se lea con facilidad y transmita
+              la personalidad correcta. Ajusta los tamaños hasta encontrar una jerarquía clara entre
+              el título, el subtítulo y el texto de párrafo.
+            </p>
+          </div>
+
+          <div class="alfabeto" id="alfabeto">
+            <div id="alfaTitulo">ABCDEFGHIJKLMNÑOPQRSTUVWXYZ</div>
+            <div id="alfaTexto">abcdefghijklmnñopqrstuvwxyz 0123456789 ¿?¡!áéíóú</div>
+          </div>
+        </div>
+
+        <p class="nota">Puedes hacer clic en los textos de la vista previa para escribir los tuyos.</p>
+      </aside>
+    </div>
+
+    <!-- 4. Configuraciones guardadas -->
+    <section class="tarjeta">
+      <h2>Configuraciones guardadas</h2>
+
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre de configuración</th>
+              <th>Tipografía</th>
+              <th>Tamaño título</th>
+              <th>Tamaño subtítulo</th>
+              <th>Tamaño párrafo</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaConfigs"></tbody>
+        </table>
+        <p class="vacio" id="sinConfigs">Aún no has guardado ninguna configuración.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="aviso" id="aviso"></div>
+
+  <script>
+    // ================================================================
+    //  Almacenamiento: IndexedDB (las fuentes .ttf son binarias y pueden
+    //  pesar varios MB, demasiado para localStorage).
+    // ================================================================
+    const BD = {
+      db: null,
+      abrir() {
+        return new Promise((ok, mal) => {
+          if (!('indexedDB' in window)) return mal(new Error('IndexedDB no disponible'));
+          const req = indexedDB.open('configTipografia', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('configs', { keyPath: 'id' });
+          req.onsuccess = () => { this.db = req.result; ok(); };
+          req.onerror = () => mal(req.error);
+        });
+      },
+      _op(modo, fn) {
+        return new Promise((ok, mal) => {
+          if (!this.db) return ok(null); // modo sin persistencia
+          const store = this.db.transaction('configs', modo).objectStore('configs');
+          const req = fn(store);
+          req.onsuccess = () => ok(req.result);
+          req.onerror = () => mal(req.error);
+        });
+      },
+      todas() { return this._op('readonly', s => s.getAll()); },
+      guardar(c) { return this._op('readwrite', s => s.put(c)); },
+      borrar(id) { return this._op('readwrite', s => s.delete(id)); }
+    };
+
+    // ================================================================
+    //  Estado
+    // ================================================================
+    const TAMANOS_INICIALES = { titulo: 48, subtitulo: 28, parrafo: 16 };
+    const FUENTE_SISTEMA = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+    // fuente = { archivo: 'Nombre.ttf', datos: ArrayBuffer, familia: 'tf_...' }
+    const actual = { titulo: null, texto: null, tamanos: { ...TAMANOS_INICIALES } };
+    let configs = [];
+    let editandoId = null;
+
+    // ---------- Elementos ----------
+    const $ = id => document.getElementById(id);
+    const inputNombre = $('nombreConfig');
+    const errorNombre = $('errorNombre');
+    const btnGuardar = $('btnGuardar');
+    const tituloForm = $('tituloForm');
+    const tabla = $('tablaConfigs');
+    const sinConfigs = $('sinConfigs');
+    const aviso = $('aviso');
+
+    const slots = {
+      titulo: { zona: $('zonaTitulo'), input: $('archivoTitulo'), nombre: $('nombreArchivoTitulo') },
+      texto:  { zona: $('zonaTexto'),  input: $('archivoTexto'),  nombre: $('nombreArchivoTexto') }
+    };
+
+    const controles = {
+      titulo:    { rango: $('rangoTitulo'),    num: $('numTitulo') },
+      subtitulo: { rango: $('rangoSubtitulo'), num: $('numSubtitulo') },
+      parrafo:   { rango: $('rangoParrafo'),   num: $('numParrafo') }
+    };
+
+    // ================================================================
+    //  Utilidades
+    // ================================================================
+    function escaparHTML(texto) {
+      const div = document.createElement('div');
+      div.textContent = texto;
+      return div.innerHTML;
+    }
+
+    function mostrarAviso(texto, esError = false) {
+      aviso.textContent = texto;
+      aviso.classList.toggle('error-aviso', esError);
+      aviso.classList.add('visible');
+      clearTimeout(mostrarAviso.t);
+      mostrarAviso.t = setTimeout(() => aviso.classList.remove('visible'), 2600);
+    }
+
+    const sinExtension = n => n.replace(/\.ttf$/i, '');
+    const pilaFuente = f => f ? `"${f.familia}", ${FUENTE_SISTEMA}` : FUENTE_SISTEMA;
+
+    // Registra un ArrayBuffer como fuente del documento. Se reutiliza la
+    // misma familia si ese buffer ya fue registrado.
+    const cacheFamilias = new WeakMap();
+    let contadorFuentes = 0;
+
+    async function registrarFuente(datos) {
+      if (cacheFamilias.has(datos)) return cacheFamilias.get(datos);
+      const familia = 'tf_' + (++contadorFuentes) + '_' + Date.now().toString(36);
+      const face = new FontFace(familia, datos.slice(0));
+      await face.load(); // lanza error si el archivo no es una fuente válida
+      document.fonts.add(face);
+      cacheFamilias.set(datos, familia);
+      return familia;
+    }
+
+    // ================================================================
+    //  1. Carga de archivos .ttf
+    // ================================================================
+    async function cargarArchivo(slot, archivo) {
+      if (!archivo) return;
+      if (!/\.ttf$/i.test(archivo.name)) {
+        mostrarAviso('Solo se aceptan archivos .ttf', true);
+        return;
+      }
+      try {
+        const datos = await archivo.arrayBuffer();
+        const familia = await registrarFuente(datos);
+        actual[slot] = { archivo: archivo.name, datos, familia };
+        pintarSlot(slot);
+        aplicarVistaPrevia();
+        mostrarAviso(`Fuente "${sinExtension(archivo.name)}" cargada`);
+      } catch (e) {
+        console.error(e);
+        mostrarAviso('No se pudo leer la fuente. ¿Es un .ttf válido?', true);
+      }
+    }
+
+    function pintarSlot(slot) {
+      const f = actual[slot];
+      const s = slots[slot];
+      s.zona.classList.toggle('cargada', !!f);
+      s.nombre.textContent = f ? f.archivo : 'Haz clic o arrastra un archivo .ttf';
+      s.input.value = '';
+    }
+
+    Object.entries(slots).forEach(([slot, s]) => {
+      s.input.addEventListener('change', () => cargarArchivo(slot, s.input.files[0]));
+
+      s.zona.addEventListener('dragover', e => { e.preventDefault(); s.zona.classList.add('arrastrando'); });
+      s.zona.addEventListener('dragleave', () => s.zona.classList.remove('arrastrando'));
+      s.zona.addEventListener('drop', e => {
+        e.preventDefault();
+        s.zona.classList.remove('arrastrando');
+        cargarArchivo(slot, e.dataTransfer.files[0]);
+      });
+    });
+
+    document.querySelectorAll('.btn-quitar').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault(); // evita abrir el selector de archivos
+        e.stopPropagation();
+        actual[btn.dataset.slot] = null;
+        pintarSlot(btn.dataset.slot);
+        aplicarVistaPrevia();
+      });
+    });
+
+    // ================================================================
+    //  2. Tamaños
+    // ================================================================
+    function ponerTamanos(t) {
+      actual.tamanos = { ...t };
+      Object.entries(controles).forEach(([k, c]) => {
+        c.num.value = t[k];
+        c.rango.value = t[k];
+      });
+      aplicarVistaPrevia();
+    }
+
+    Object.entries(controles).forEach(([k, c]) => {
+      c.rango.addEventListener('input', () => {
+        actual.tamanos[k] = +c.rango.value;
+        c.num.value = c.rango.value;
+        aplicarVistaPrevia();
+      });
+      c.num.addEventListener('input', () => {
+        const v = parseInt(c.num.value, 10);
+        if (isNaN(v) || v < 1) return;
+        actual.tamanos[k] = Math.min(v, 400);
+        c.rango.value = v;
+        aplicarVistaPrevia();
+      });
+      c.num.addEventListener('blur', () => { c.num.value = actual.tamanos[k]; });
+    });
+
+    // ================================================================
+    //  3. Vista previa
+    // ================================================================
+    function aplicarVistaPrevia() {
+      const { titulo, texto, tamanos } = actual;
+      const nombreT = titulo ? sinExtension(titulo.archivo) : 'Sistema';
+      const nombreX = texto ? sinExtension(texto.archivo) : 'Sistema';
+
+      $('pvTitulo').style.fontFamily = pilaFuente(titulo);
+      $('pvTitulo').style.fontSize = tamanos.titulo + 'px';
+      $('pvSubtitulo').style.fontFamily = pilaFuente(texto);
+      $('pvSubtitulo').style.fontSize = tamanos.subtitulo + 'px';
+      $('pvParrafo').style.fontFamily = pilaFuente(texto);
+      $('pvParrafo').style.fontSize = tamanos.parrafo + 'px';
+      $('alfaTitulo').style.fontFamily = pilaFuente(titulo);
+      $('alfaTexto').style.fontFamily = pilaFuente(texto);
+
+      $('chipTitulo').textContent = `${nombreT} · ${tamanos.titulo}px`;
+      $('chipSubtitulo').textContent = `${nombreX} · ${tamanos.subtitulo}px`;
+      $('chipParrafo').textContent = `${nombreX} · ${tamanos.parrafo}px`;
+    }
+
+    // ================================================================
+    //  Formulario
+    // ================================================================
+    function limpiarError() {
+      errorNombre.textContent = '';
+      inputNombre.classList.remove('invalido');
+    }
+
+    function marcarError(msg) {
+      errorNombre.textContent = msg;
+      inputNombre.classList.add('invalido');
+      inputNombre.focus();
+    }
+
+    // Carga una configuración guardada en los controles y la vista previa
+    async function cargarEnEditor(c) {
+      for (const slot of ['titulo', 'texto']) {
+        const f = c[slot];
+        actual[slot] = f ? { ...f, familia: await registrarFuente(f.datos) } : null;
+        pintarSlot(slot);
+      }
+      ponerTamanos(c.tamanos);
+    }
+
+    async function resetFormulario() {
+      editandoId = null;
+      inputNombre.value = '';
+      limpiarError();
+      tituloForm.textContent = 'Crear configuración';
+      btnGuardar.textContent = 'Guardar configuración';
+
+      const activa = configs.find(c => c.activa);
+      if (activa) {
+        await cargarEnEditor(activa);
+      } else {
+        actual.titulo = actual.texto = null;
+        pintarSlot('titulo');
+        pintarSlot('texto');
+        ponerTamanos(TAMANOS_INICIALES);
+      }
+    }
+
+    const sinGuardar = f => f ? { archivo: f.archivo, datos: f.datos } : null;
+
+    btnGuardar.addEventListener('click', async () => {
+      const nombre = inputNombre.value.trim();
+
+      if (!nombre) return marcarError('Escribe un nombre para la configuración.');
+
+      const repetido = configs.some(c => c.nombre.toLowerCase() === nombre.toLowerCase() && c.id !== editandoId);
+      if (repetido) return marcarError('Ya existe una configuración con ese nombre.');
+
+      let config;
+      if (editandoId) {
+        config = configs.find(c => c.id === editandoId);
+        Object.assign(config, {
+          nombre,
+          titulo: sinGuardar(actual.titulo),
+          texto: sinGuardar(actual.texto),
+          tamanos: { ...actual.tamanos }
+        });
+      } else {
+        config = {
+          id: Date.now().toString(),
+          nombre,
+          titulo: sinGuardar(actual.titulo),
+          texto: sinGuardar(actual.texto),
+          tamanos: { ...actual.tamanos },
+          activa: configs.length === 0 // la primera configuración queda activa
+        };
+        configs.push(config);
+      }
+
+      try {
+        await BD.guardar(config);
+        mostrarAviso(editandoId ? 'Configuración actualizada' : 'Configuración guardada');
+      } catch (e) {
+        console.error(e);
+        mostrarAviso('Se guardó solo en esta sesión (no hay espacio en el navegador)', true);
+      }
+
+      await renderTabla();
+      await resetFormulario();
+    });
+
+    $('btnCancelar').addEventListener('click', resetFormulario);
+    inputNombre.addEventListener('input', limpiarError);
+    inputNombre.addEventListener('keydown', e => { if (e.key === 'Enter') btnGuardar.click(); });
+
+    // ================================================================
+    //  4. Tabla de configuraciones
+    // ================================================================
+    async function renderTabla() {
+      sinConfigs.style.display = configs.length ? 'none' : 'block';
+
+      // Registrar las fuentes para mostrar cada nombre con su propia tipografía
+      const familias = {};
+      for (const c of configs) {
+        for (const slot of ['titulo', 'texto']) {
+          if (c[slot]) {
+            try { familias[c.id + slot] = await registrarFuente(c[slot].datos); } catch {}
+          }
+        }
+      }
+
+      const lineaFuente = (c, slot, rol) => {
+        const f = c[slot];
+        const fam = familias[c.id + slot];
+        const nombre = f ? escaparHTML(sinExtension(f.archivo)) : 'Sistema';
+        const estilo = fam ? ` style="font-family:'${fam}', ${FUENTE_SISTEMA.replace(/"/g, "'")}"` : '';
+        return `<div class="linea"><span class="rol">${rol}</span><span class="nombre-fuente"${estilo}>${nombre}</span></div>`;
+      };
+
+      tabla.innerHTML = configs.map(c => `
+        <tr class="${c.activa ? 'activa' : ''}">
+          <td><strong>${escaparHTML(c.nombre)}</strong></td>
+          <td>
+            <div class="tipos">
+              ${lineaFuente(c, 'titulo', 'Título')}
+              ${lineaFuente(c, 'texto', 'Texto')}
+            </div>
+          </td>
+          <td class="num">${c.tamanos.titulo} px</td>
+          <td class="num">${c.tamanos.subtitulo} px</td>
+          <td class="num">${c.tamanos.parrafo} px</td>
+          <td>
+            ${c.activa
+              ? '<span class="estado estado-activa">Activa</span>'
+              : '<span class="estado estado-inactiva">Inactiva</span>'}
+          </td>
+          <td>
+            <div class="celda-acciones">
+              ${c.activa
+                ? `<button type="button" class="btn btn-en-uso" data-accion="seleccionar" data-id="${c.id}">✓ En uso</button>`
+                : `<button type="button" class="btn btn-seleccionar" data-accion="seleccionar" data-id="${c.id}">Activar</button>`}
+              <button type="button" class="btn btn-editar" data-accion="editar" data-id="${c.id}">Editar</button>
+              <button type="button" class="btn btn-eliminar" data-accion="eliminar" data-id="${c.id}">Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    tabla.addEventListener('click', async e => {
+      const btn = e.target.closest('[data-accion]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const config = configs.find(c => c.id === id);
+      if (!config) return;
+
+      if (btn.dataset.accion === 'editar') {
+        editandoId = id;
+        await cargarEnEditor(config);
+        inputNombre.value = config.nombre;
+        limpiarError();
+        tituloForm.textContent = 'Editar configuración';
+        btnGuardar.textContent = 'Actualizar configuración';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        inputNombre.focus();
+      }
+
+      if (btn.dataset.accion === 'eliminar') {
+        if (!confirm(`¿Eliminar la configuración "${config.nombre}"?`)) return;
+        const eraActiva = config.activa;
+        configs = configs.filter(c => c.id !== id);
+        await BD.borrar(id);
+        if (eraActiva && configs.length) {
+          configs[0].activa = true;
+          await BD.guardar(configs[0]);
+        }
+        if (editandoId === id || eraActiva) await resetFormulario();
+        await renderTabla();
+        mostrarAviso('Configuración eliminada');
+      }
+
+      if (btn.dataset.accion === 'seleccionar') {
+        for (const c of configs) {
+          const nueva = c.id === id;
+          if (c.activa !== nueva) {
+            c.activa = nueva;
+            await BD.guardar(c);
+          }
+        }
+        await renderTabla();
+        await resetFormulario(); // carga la configuración activa en los controles y la vista previa
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        mostrarAviso(`Configuración "${config.nombre}" activada`);
+      }
+    });
+
+    // ================================================================
+    //  Inicio
+    // ================================================================
+    (async () => {
+      ponerTamanos(TAMANOS_INICIALES);
+      try {
+        await BD.abrir();
+        configs = (await BD.todas()) || [];
+        configs.sort((a, b) => a.id.localeCompare(b.id));
+      } catch (e) {
+        console.warn(e);
+        mostrarAviso('El navegador no permite guardar: las configuraciones se perderán al cerrar', true);
+      }
+      await renderTabla();
+      await resetFormulario();
+    })();
+  </script>
+</body>
+</html>

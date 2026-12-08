@@ -1,0 +1,225 @@
+<div class="cfg page-enter" [attr.data-pane]="pane()">
+  <!-- ============================================ ENCABEZADO -->
+  <header class="cfg-head">
+    <h1 class="cfg-title">Tipografía</h1>
+    <div class="cfg-status">
+      <span class="cur">
+        <span class="cur-aa" [style.font-family]="type.stack(type.active().displayFont)">Aa</span>
+        {{ type.active().name }}
+      </span>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Secciones de la configuración">
+    <button role="tab" type="button" class="tab" [attr.aria-selected]="pane() === 'form'" (click)="pane.set('form')">Formulario</button>
+    <button role="tab" type="button" class="tab" [attr.aria-selected]="pane() === 'preview'" (click)="pane.set('preview')">Vista previa</button>
+  </div>
+
+  <div class="zones">
+    <!-- ======================================== A · FORMULARIO -->
+    <section class="pane pane--form" aria-labelledby="tf-title">
+      <header class="pane-head">
+        <h2 class="pane-title" id="tf-title">{{ editing() ? 'Editar «' + editing()!.name + '»' : 'Nueva tipografía' }}</h2>
+        @if (editing()) {
+          <button type="button" class="btn btn--sm" (click)="newConfig()"><app-icon name="plus" /> Nueva</button>
+        }
+      </header>
+
+      <div class="pane-body scroll-y">
+        <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
+          <div class="field">
+            <label for="tp-name">Nombre</label>
+            <input id="tp-name" class="input" maxlength="40" placeholder="Ej. Clásica grande"
+              [value]="name()" (input)="onName($any($event.target).value)"
+              [class.is-invalid]="!!nameError()" [attr.aria-invalid]="!!nameError()" aria-describedby="tp-name-err" />
+            @if (nameError()) { <p class="field-error" id="tp-name-err">{{ nameError() }}</p> }
+          </div>
+
+          <!-- 2. Subida de .ttf -->
+          <div class="field">
+            <span class="field-label">Subir fuente (.ttf)</span>
+            <label class="drop" [class.is-drag]="dragging()" [class.is-busy]="uploading()"
+              (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+              <input #file type="file" accept=".ttf,font/ttf,application/x-font-ttf" (change)="onFile(file)"
+                aria-describedby="drop-hint" />
+              <span class="drop-ico"><app-icon [name]="uploading() ? 'refresh' : 'upload'" /></span>
+              <span class="drop-txt">
+                <b>{{ uploading() ? 'Cargando fuente…' : 'Seleccionar archivo .ttf' }}</b>
+                <small id="drop-hint">o arrástralo aquí · máx. {{ maxMb }} MB</small>
+              </span>
+            </label>
+            @if (uploadError()) { <p class="field-error">{{ uploadError() }}</p> }
+
+            @if (uploads().length) {
+              <ul class="lib" aria-label="Fuentes subidas">
+                @for (f of uploads(); track f.id) {
+                  <li [class.is-new]="lastUpload()?.id === f.id">
+                    <app-icon name="file" />
+                    <span class="lib-name" [style.font-family]="type.stack(f.id)">{{ f.name }}</span>
+                    <span class="lib-size">{{ kb(f.size) }}</span>
+                    <button type="button" class="icon-btn" (click)="removeFont(f)" [disabled]="inUse(f.id)"
+                      [attr.aria-label]="'Eliminar fuente ' + f.name"
+                      [title]="inUse(f.id) ? 'En uso por una configuración guardada' : 'Eliminar fuente'">
+                      <app-icon [name]="inUse(f.id) ? 'lock' : 'trash'" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+
+          <!-- 3. Selectores de fuente -->
+          <div class="fonts-row">
+            <div class="field">
+              <label for="tp-display">Títulos</label>
+              <select id="tp-display" class="input" [value]="displayFont()" (change)="displayFont.set($any($event.target).value)">
+                <optgroup label="Integradas">
+                  @for (f of builtins(); track f.id) { <option [value]="f.id" [selected]="f.id === displayFont()">{{ f.name }}</option> }
+                </optgroup>
+                @if (uploads().length) {
+                  <optgroup label="Subidas (.ttf)">
+                    @for (f of uploads(); track f.id) { <option [value]="f.id" [selected]="f.id === displayFont()">{{ f.name }}</option> }
+                  </optgroup>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="tp-body">Párrafos</label>
+              <select id="tp-body" class="input" [value]="bodyFont()" (change)="bodyFont.set($any($event.target).value)">
+                <optgroup label="Integradas">
+                  @for (f of builtins(); track f.id) { <option [value]="f.id" [selected]="f.id === bodyFont()">{{ f.name }}</option> }
+                </optgroup>
+                @if (uploads().length) {
+                  <optgroup label="Subidas (.ttf)">
+                    @for (f of uploads(); track f.id) { <option [value]="f.id" [selected]="f.id === bodyFont()">{{ f.name }}</option> }
+                  </optgroup>
+                }
+              </select>
+            </div>
+          </div>
+
+          <!-- 4. Tamaños -->
+          <fieldset class="sizes">
+            <legend class="field-label">Tamaños (px)</legend>
+            @for (k of sizeKeys; track k) {
+              <div class="size" [class.is-invalid]="!!sizeErrors()[k]">
+                <label [for]="'sz-' + k" class="sz-label">
+                  {{ limits[k].label }}
+                  <small>{{ limits[k].min }}–{{ limits[k].max }}</small>
+                </label>
+                <div class="stepper">
+                  <button type="button" (click)="bump(k, -1)" [attr.aria-label]="'Reducir ' + limits[k].label"><app-icon name="minus" /></button>
+                  <input [id]="'sz-' + k" type="number" inputmode="numeric" step="1"
+                    [min]="limits[k].min" [max]="limits[k].max" [value]="sizes()[k]"
+                    (input)="setSize(k, $any($event.target).value)"
+                    [attr.aria-invalid]="!!sizeErrors()[k]" [attr.aria-describedby]="'sz-err-' + k" />
+                  <span class="px">px</span>
+                  <button type="button" (click)="bump(k, 1)" [attr.aria-label]="'Aumentar ' + limits[k].label"><app-icon name="plus" /></button>
+                </div>
+                @if (sizeErrors()[k]) { <p class="field-error sz-err" [id]="'sz-err-' + k">{{ sizeErrors()[k] }}</p> }
+              </div>
+            }
+          </fieldset>
+
+          <label class="check">
+            <input type="checkbox" [checked]="applyOnSave()" (change)="applyOnSave.set($any($event.target).checked)" />
+            <span class="box" aria-hidden="true"><app-icon name="check" [stroke]="3" /></span>
+            Aplicar al guardar
+          </label>
+
+          <div class="actions">
+            <button type="button" class="btn" (click)="resetValues()" [disabled]="!dirty()">
+              <app-icon name="refresh" /> Deshacer
+            </button>
+            <button type="submit" class="btn btn--primary">
+              <app-icon name="check" [stroke]="2.4" /> {{ editing() ? 'Guardar cambios' : 'Guardar tipografía' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <footer class="pane-foot">
+        <button type="button" class="btn btn--block saved-btn" (click)="drawer.set(true)" aria-controls="saved-drawer"
+          [attr.aria-expanded]="drawer()">
+          <app-icon name="layers" /> Tipografías guardadas <span class="count">{{ type.configs().length }}</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ======================================== VISTA PREVIA -->
+    <section class="pane pane--preview" aria-labelledby="tv-title">
+      <header class="pane-head">
+        <h2 class="pane-title" id="tv-title">Vista previa</h2>
+        <span class="pv-fonts">{{ displayName() }} · {{ bodyName() }}</span>
+      </header>
+      <div class="pane-body scroll-y">
+        <app-landing-preview [fonts]="previewFonts()" />
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================================== GUARDADAS (panel lateral) -->
+  @if (drawer()) {
+    <div class="scrim" (click)="drawer.set(false)" aria-hidden="true"></div>
+  }
+  <aside id="saved-drawer" class="drawer" [class.is-open]="drawer()" [attr.inert]="drawer() ? null : ''"
+    aria-labelledby="tr-title">
+    <header class="pane-head">
+      <h2 class="pane-title" id="tr-title">Tipografías guardadas</h2>
+      <button type="button" class="icon-btn" (click)="drawer.set(false)" aria-label="Cerrar tipografías guardadas">
+        <app-icon name="x" />
+      </button>
+    </header>
+
+      <ul class="pane-body scroll-y registry">
+        @for (c of type.configs(); track c.id) {
+          <li class="entry" [class.is-active]="c.id === type.activeId()" [class.is-editing]="c.id === editingId()">
+            <div class="e-top">
+              <span class="e-name">{{ c.name }}</span>
+              @if (c.id === type.activeId()) {
+                <span class="badge-active"><app-icon name="check" [stroke]="2.6" /> Activa</span>
+              }
+            </div>
+
+            <div class="e-sample">
+              <span class="e-aa" [style.font-family]="type.stack(c.displayFont)">Aa</span>
+              <dl class="e-fonts">
+                <div><dt>Títulos</dt><dd [style.font-family]="type.stack(c.displayFont)">{{ type.fontById(c.displayFont).name }}</dd></div>
+                <div><dt>Párrafos</dt><dd [style.font-family]="type.stack(c.bodyFont)">{{ type.fontById(c.bodyFont).name }}</dd></div>
+              </dl>
+            </div>
+
+            <div class="e-meta">
+              <span>{{ c.sizes.title }} / {{ c.sizes.subtitle }} / {{ c.sizes.body }} px</span>
+              <span>{{ c.updatedAt | date: 'dd/MM/yyyy' }}</span>
+            </div>
+
+            <div class="e-actions">
+              @if (c.id === type.activeId()) {
+                <button type="button" class="btn btn--sm" disabled><app-icon name="check" /> Aplicada</button>
+              } @else {
+                <button type="button" class="btn btn--sm btn--apply" (click)="apply(c)"><app-icon name="play" /> Aplicar</button>
+              }
+              <button type="button" class="icon-btn" (click)="edit(c)" [disabled]="c.locked"
+                [attr.aria-label]="'Editar ' + c.name" [title]="c.locked ? 'Configuración del sistema' : 'Editar'">
+                <app-icon [name]="c.locked ? 'lock' : 'edit'" />
+              </button>
+              <button type="button" class="icon-btn" (click)="askDelete(c)" [disabled]="c.locked"
+                [attr.aria-label]="'Eliminar ' + c.name" [title]="c.locked ? 'No se puede eliminar' : 'Eliminar'">
+                <app-icon name="trash" />
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+  </aside>
+</div>
+
+<app-confirm-delete
+  [open]="!!deleteTarget()"
+  kind="configuración tipográfica"
+  [name]="deleteTarget()?.name ?? ''"
+  [isActive]="deleteTarget()?.id === type.activeId()"
+  [alternatives]="deleteAlternatives()"
+  (confirm)="confirmDelete($event)"
+  (cancel)="deleteTarget.set(null)" />

@@ -1,0 +1,43 @@
+<app-topbar>
+  <nav topnav class="topnav" aria-label="Principal">
+    <button type="button" [class.is-current]="section() === 'inicio'" (click)="toTop()">Inicio</button>
+    <button type="button" [class.is-current]="section() === 'contenido'" (click)="toContent()">Contenido</button>
+    <a [routerLink]="accessLink()">{{ auth.session() ? 'Mi panel' : 'Ingresar' }}</a>
+  </nav>
+</app-topbar>
+
+<main class="page-enter">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 class="hero-title" id="hero-title">Organización del Computador</h1>
+      <p class="hero-sub">{{ course.university }} · {{ course.career }}</p>
+      <div class="cta">
+        <a class="btn btn--primary btn--lg" [routerLink]="auth.session() ? accessLink() : '/register'">
+          {{ auth.session() ? 'Ir a mi panel' : 'Crear cuenta' }}
+        </a>
+        <button type="button" class="btn btn--lg" (click)="toContent()">Ver contenido</button>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <app-cpu-stack />
+    </div>
+  </section>
+
+  <section id="contenido" class="content" aria-labelledby="content-title">
+    <h2 class="content-title" id="content-title">Contenido</h2>
+    <ol class="cards">
+      @for (u of units; track u.n) {
+        <li class="card">
+          <img [src]="u.img" [alt]="u.title" loading="lazy" width="800" height="500" />
+          <div class="card-body">
+            <span class="card-n">Unidad {{ u.roman }}</span>
+            <h3 class="card-title">{{ u.title }}</h3>
+            <p class="card-text">{{ u.summary }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+</main>
+
+<app-footer />

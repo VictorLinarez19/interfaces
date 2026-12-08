@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Organización del Computador</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Organización del Computador — Universidad José Antonio Páez.">
+  <meta name="theme-color" content="#1e223d">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>
+    /* Aplica la paleta y la tipografía guardadas antes de pintar,
+       para evitar un destello con los colores por defecto. */
+    (function () {
+      try {
+        if (localStorage.getItem('odc.version') !== '2') return;
+        var root = document.documentElement.style;
+        ['odc.theme.vars', 'odc.type.vars'].forEach(function (key) {
+          var vars = JSON.parse(localStorage.getItem(key) || 'null');
+          if (vars) Object.keys(vars).forEach(function (k) { root.setProperty(k, vars[k]); });
+        });
+      } catch (e) { /* sin almacenamiento: se usan los valores por defecto */ }
+    })();
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>
