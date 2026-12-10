@@ -20,9 +20,16 @@
     <section class="pane pane--form" aria-labelledby="tf-title">
       <header class="pane-head">
         <h2 class="pane-title" id="tf-title">{{ editing() ? 'Editar «' + editing()!.name + '»' : 'Nueva tipografía' }}</h2>
-        @if (editing()) {
-          <button type="button" class="btn btn--sm" (click)="newConfig()"><app-icon name="plus" /> Nueva</button>
-        }
+        <div class="head-actions">
+          @if (editing()) {
+            <button type="button" class="btn btn--sm" (click)="newConfig()"><app-icon name="plus" /> Nueva</button>
+          }
+          <!-- Solo en pantallas bajas: sustituye al botón del pie -->
+          <button type="button" class="btn btn--sm saved-mini" (click)="drawer.set(true)" aria-controls="saved-drawer"
+            [attr.aria-expanded]="drawer()" aria-label="Tipografías guardadas" title="Tipografías guardadas">
+            <app-icon name="layers" /> <span class="count">{{ type.configs().length }}</span>
+          </button>
+        </div>
       </header>
 
       <div class="pane-body scroll-y">
@@ -104,8 +111,7 @@
             @for (k of sizeKeys; track k) {
               <div class="size" [class.is-invalid]="!!sizeErrors()[k]">
                 <label [for]="'sz-' + k" class="sz-label">
-                  {{ limits[k].label }}
-                  <small>{{ limits[k].min }}–{{ limits[k].max }}</small>
+                  {{ limits[k].label }} <small>{{ limits[k].min }}–{{ limits[k].max }}</small>
                 </label>
                 <div class="stepper">
                   <button type="button" (click)="bump(k, -1)" [attr.aria-label]="'Reducir ' + limits[k].label"><app-icon name="minus" /></button>
@@ -121,16 +127,18 @@
             }
           </fieldset>
 
-          <label class="check">
-            <input type="checkbox" [checked]="applyOnSave()" (change)="applyOnSave.set($any($event.target).checked)" />
-            <span class="box" aria-hidden="true"><app-icon name="check" [stroke]="3" /></span>
-            Aplicar al guardar
-          </label>
-
-          <div class="actions">
-            <button type="button" class="btn" (click)="resetValues()" [disabled]="!dirty()">
-              <app-icon name="refresh" /> Deshacer
+          <div class="sub-actions">
+            <label class="check">
+              <input type="checkbox" [checked]="applyOnSave()" (change)="applyOnSave.set($any($event.target).checked)" />
+              <span class="box" aria-hidden="true"><app-icon name="check" [stroke]="3" /></span>
+              Aplicar al guardar
+            </label>
+            <button type="button" class="link-btn" (click)="resetValues()" [disabled]="!dirty()">
+              <app-icon name="refresh" /> Deshacer cambios
             </button>
+          </div>
+
+          <div class="actions actions--single">
             <button type="submit" class="btn btn--primary">
               <app-icon name="check" [stroke]="2.4" /> {{ editing() ? 'Guardar cambios' : 'Guardar tipografía' }}
             </button>
@@ -152,8 +160,8 @@
         <h2 class="pane-title" id="tv-title">Vista previa</h2>
         <span class="pv-fonts">{{ displayName() }} · {{ bodyName() }}</span>
       </header>
-      <div class="pane-body scroll-y">
-        <app-landing-preview [fonts]="previewFonts()" />
+      <div class="pane-body pv-body">
+        <app-landing-preview [fonts]="previewFonts()" [fit]="true" />
       </div>
     </section>
   </div>

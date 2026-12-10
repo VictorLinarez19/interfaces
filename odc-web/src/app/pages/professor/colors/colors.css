@@ -32,7 +32,7 @@
 .cmeta { display: grid; min-width: 0; line-height: 1.2; }
 .cname { font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.hex {
+.form .hex {
   height: 28px;
   padding: 0 7px;
   font-family: var(--font-mono);
@@ -73,4 +73,23 @@
 
 @media (max-width: 480px) {
   .crow { grid-template-columns: 28px minmax(0, 1fr) 82px; }
+}
+
+/* Pantallas bajas: filas de color aún más compactas. */
+@media (max-height: 700px) {
+  .colors { gap: 3px; }
+  .colors legend { margin-bottom: 4px; }
+  .crow { grid-template-columns: 24px minmax(0, 1fr) 80px; padding: 3px 3px 3px 4px; }
+  .swatch { width: 24px; height: 24px; }
+  .form .hex { height: 24px; font-size: 11.5px; }
+  .cname { font-size: 12.5px; }
+}
+
+/* Celular: la cabecera de la vista previa en una sola línea (la pestaña ya dice «Vista previa»). */
+@media (max-width: 759px), (max-height: 500px) {
+  .pane--preview .pane-title { display: none; }
+  .pane--preview .pane-head { padding-inline: 10px; }
+  .pv-tools { flex-wrap: nowrap; justify-content: space-between; width: 100%; gap: 6px; }
+  .vchip { height: 30px; padding: 0 7px; font-size: 10px; letter-spacing: .06em; }
+  .cmp-label { display: none; }
 }

@@ -22,9 +22,16 @@
     <section class="pane pane--form" aria-labelledby="form-title">
       <header class="pane-head">
         <h2 class="pane-title" id="form-title">{{ editing() ? 'Editar «' + editing()!.name + '»' : 'Nueva paleta' }}</h2>
-        @if (editing()) {
-          <button type="button" class="btn btn--sm" (click)="newPalette()"><app-icon name="plus" /> Nueva</button>
-        }
+        <div class="head-actions">
+          @if (editing()) {
+            <button type="button" class="btn btn--sm" (click)="newPalette()"><app-icon name="plus" /> Nueva</button>
+          }
+          <!-- Solo en pantallas bajas: sustituye al botón del pie -->
+          <button type="button" class="btn btn--sm saved-mini" (click)="drawer.set(true)" aria-controls="saved-drawer"
+            [attr.aria-expanded]="drawer()" aria-label="Paletas guardadas" title="Paletas guardadas">
+            <app-icon name="layers" /> <span class="count">{{ theme.palettes().length }}</span>
+          </button>
+        </div>
       </header>
 
       <div class="pane-body scroll-y">
@@ -102,8 +109,8 @@
                 [title]="m.label" (click)="previewVision.set(m.id)">{{ m.short }}</button>
             }
           </div>
-          <button type="button" class="btn btn--sm" (click)="evidenceOpen.set(true)">
-            <app-icon name="eye" /> Comparar
+          <button type="button" class="btn btn--sm" (click)="evidenceOpen.set(true)" aria-label="Comparar simulaciones de daltonismo" title="Comparar">
+            <app-icon name="eye" /> <span class="cmp-label">Comparar</span>
           </button>
         </div>
       </header>
