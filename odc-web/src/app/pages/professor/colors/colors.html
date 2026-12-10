@@ -23,6 +23,12 @@
       <header class="pane-head">
         <h2 class="pane-title" id="form-title">{{ editing() ? 'Editar «' + editing()!.name + '»' : 'Nueva paleta' }}</h2>
         <div class="head-actions">
+          @if (advice().length) {
+            <button type="button" class="btn btn--sm advice-chip" [class.is-danger]="adviceDanger()" (click)="openAdvice()"
+              [attr.aria-label]="advice().length + ' advertencias de color: ver detalle'" title="Ver advertencias de color">
+              <app-icon name="alert" /> {{ advice().length }}
+            </button>
+          }
           @if (editing()) {
             <button type="button" class="btn btn--sm" (click)="newPalette()"><app-icon name="plus" /> Nueva</button>
           }
@@ -47,13 +53,18 @@
           <fieldset class="colors">
             <legend class="field-label">Colores</legend>
             @for (r of roles; track r.key) {
-              <div class="crow" [class.is-invalid]="hexErrors()[r.key]">
+              <div class="crow" [class.is-invalid]="hexErrors()[r.key]" [class.is-warn]="warnedRoles().has(r.key)">
                 <label class="swatch" [style.background]="draft()[r.key]">
                   <input type="color" [value]="draft()[r.key]" (input)="pickColor(r.key, $any($event.target).value)"
                     [attr.aria-label]="'Selector visual: ' + r.label" />
                 </label>
                 <div class="cmeta">
-                  <label class="cname" [for]="'hex-' + r.key">{{ r.label }}</label>
+                  <label class="cname" [for]="'hex-' + r.key">
+                    {{ r.label }}
+                    @if (warnedRoles().has(r.key)) {
+                      <app-icon name="alert" class="warn-ico" [title]="roleWarning(r.key)" />
+                    }
+                  </label>
                 </div>
                 <input class="input hex" [id]="'hex-' + r.key" maxlength="7" spellcheck="false" autocomplete="off"
                   [value]="hexText()[r.key]" (input)="typeHex(r.key, $any($event.target).value)" (blur)="blurHex(r.key)"
@@ -195,4 +206,24 @@
       </figure>
     }
   </div>
+</app-modal>
+
+<app-modal [open]="!!review()" [heading]="review()?.action === 'info' ? 'Revisión de colores' : 'Esta paleta tiene advertencias'"
+  [kicker]="review()?.name ?? ''" (closed)="review.set(null)">
+  <app-palette-advice [advice]="reviewAdvice()" [notes]="reviewNotes()" />
+  <ng-container actions>
+    @switch (review()?.action) {
+      @case ('save') {
+        <button type="button" class="btn" (click)="review.set(null)">Revisar colores</button>
+        <button type="button" class="btn btn--primary" (click)="proceed()">Guardar de todos modos</button>
+      }
+      @case ('apply') {
+        <button type="button" class="btn" (click)="review.set(null)">Cancelar</button>
+        <button type="button" class="btn btn--primary" (click)="proceed()">Aplicar de todos modos</button>
+      }
+      @default {
+        <button type="button" class="btn btn--primary" (click)="review.set(null)">Entendido</button>
+      }
+    }
+  </ng-container>
 </app-modal>

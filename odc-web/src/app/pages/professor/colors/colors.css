@@ -44,6 +44,14 @@
 
 .sub-actions { flex-wrap: wrap; }
 
+/* ------------------------------------------------------------ advertencias */
+.advice-chip { gap: 6px; padding-inline: 8px; }
+.advice-chip app-icon { width: 13px; height: 13px; }
+.advice-chip.is-danger { border-color: var(--accent); color: var(--accent); }
+.crow.is-warn { border-left: 2px solid var(--accent); }
+.cname { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.warn-ico { width: 13px; height: 13px; flex: none; color: var(--accent); }
+
 /* ------------------------------------------------------------ vista previa */
 /* La vista previa se escala para verse completa: este cuerpo nunca se desplaza. */
 .pv-body { overflow: hidden; display: grid; padding: 12px; }

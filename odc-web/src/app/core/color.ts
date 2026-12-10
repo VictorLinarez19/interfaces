@@ -159,3 +159,48 @@ export function fixContrast(fg: string, backgrounds: string[], min: number): str
   }
   return null;
 }
+
+// ---------------------------------------------------------------------
+// CIELAB (D65) y diferencia de color perceptual
+// ---------------------------------------------------------------------
+export type Lab = [number, number, number];
+
+export function hexToLab(hex: string): Lab {
+  const [r, g, b] = hexToRgb(hex).map(toLinear);
+  const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116);
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+}
+
+/** Diferencia de color ΔE (CIE76): < 2 imperceptible, > 20 claramente distinto. */
+export function deltaE(a: Lab, b: Lab): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+/** Diferencia solo de tono/croma (plano a*b*), sin la claridad. */
+export function deltaChroma(a: Lab, b: Lab): number {
+  return Math.hypot(a[1] - b[1], a[2] - b[2]);
+}
+
+/** Mezcla lineal en sRGB, equivalente a `color-mix(in srgb, a, b t)`. */
+export function mixHex(a: string, b: string, t: number): string {
+  const [x, y] = [hexToRgb(a), hexToRgb(b)];
+  return rgbToHex([0, 1, 2].map(i => x[i] + (y[i] - x[i]) * t) as Rgb);
+}
+
+/** Nombre aproximado del color en español, para los mensajes. */
+export function colorName(hex: string): string {
+  const [h, s, l] = hexToHsl(hex);
+  if (l < 0.1) return 'negro';
+  if (l > 0.94) return 'blanco';
+  if (s < 0.14) return 'gris';
+  const names: [number, string][] = [
+    [12, 'rojo'], [40, 'naranja'], [65, 'amarillo'], [85, 'lima'], [150, 'verde'], [185, 'turquesa'],
+    [205, 'cian'], [245, 'azul'], [275, 'índigo'], [300, 'violeta'], [330, 'magenta'], [350, 'rosa'], [361, 'rojo'],
+  ];
+  const base = names.find(([max]) => h < max)![1];
+  if (base === 'naranja' && l < 0.32) return 'marrón';
+  return base;
+}
