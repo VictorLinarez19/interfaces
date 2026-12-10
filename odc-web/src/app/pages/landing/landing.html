@@ -10,7 +10,7 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
       <h1 class="hero-title" id="hero-title">Organización del Computador</h1>
-      <p class="hero-sub">{{ course.university }} · {{ course.career }}</p>
+      <p class="hero-sub">{{ course.description }}</p>
       <div class="cta">
         <a class="btn btn--primary btn--lg" [routerLink]="auth.session() ? accessLink() : '/register'">
           {{ auth.session() ? 'Ir a mi panel' : 'Crear cuenta' }}

@@ -4,7 +4,7 @@ import {
 import { VisionMode } from '../core/color';
 import { PaletteColors, TypeSizes } from '../core/models';
 import { themeVars } from '../core/theme.service';
-import { UNITS } from '../core/units.data';
+import { COURSE, UNITS } from '../core/units.data';
 import { CpuStack } from './cpu-stack';
 
 export interface PreviewFonts {
@@ -53,7 +53,7 @@ const VIRTUAL_WIDTH = 1280;
       <section class="hero">
         <div class="copy">
           <p class="title">Organización del Computador</p>
-          <p class="sub">Universidad José Antonio Páez · Ingeniería en Computación</p>
+          <p class="sub">{{ course.description }}</p>
           <div class="cta">
             <span class="btn btn--primary btn--lg">Crear cuenta</span>
             <span class="btn btn--lg">Ver contenido</span>
@@ -146,7 +146,7 @@ const VIRTUAL_WIDTH = 1280;
       font-family: var(--font-display); font-weight: 700; line-height: 1; letter-spacing: -.035em;
       font-size: min(calc(var(--fs-title) * 1.4), 128px);
     }
-    .sub { color: var(--muted); font-size: var(--fs-body); }
+    .sub { color: var(--muted); font-size: var(--fs-body); line-height: 1.6; max-width: 60ch; text-wrap: pretty; }
     .cta { display: flex; gap: 12px; margin-top: 8px; }
     .visual { height: 480px; }
     .visual app-cpu-stack { height: 100%; }
@@ -177,6 +177,7 @@ export class LandingPreview implements OnDestroy {
   readonly fit = input(false);
 
   protected units = UNITS;
+  protected course = COURSE;
   protected zoom = signal(0.5);
   private observer?: ResizeObserver;
 

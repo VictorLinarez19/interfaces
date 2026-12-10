@@ -21,7 +21,7 @@
   text-wrap: balance;
 }
 
-.hero-sub { color: var(--muted); font-size: var(--t-body); }
+.hero-sub { color: var(--muted); font-size: var(--t-body); line-height: 1.6; max-width: 60ch; text-wrap: pretty; }
 
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 

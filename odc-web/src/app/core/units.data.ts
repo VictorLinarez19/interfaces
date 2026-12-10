@@ -54,6 +54,10 @@ export const COURSE = {
   university: 'Universidad José Antonio Páez',
   faculty: 'Facultad de Ingeniería',
   career: 'Ingeniería en Computación',
+  description:
+    'Analiza la evolución histórica y comprende el funcionamiento interno de las computadoras, así como su impacto ' +
+    'en la sociedad y la tecnología, proporcionando una comprensión completa del funcionamiento y diseño de los ' +
+    'sistemas computacionales, para enfrentar los desafíos actuales y futuros en el campo de la tecnología de la información.',
   semester: '6º semestre',
   credits: 3,
   hoursWeek: 'T2 · P2',
