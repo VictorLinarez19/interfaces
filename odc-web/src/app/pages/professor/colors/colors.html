@@ -59,11 +59,16 @@
             }
           </fieldset>
 
-          <label class="check">
-            <input type="checkbox" [checked]="applyOnSave()" (change)="applyOnSave.set($any($event.target).checked)" />
-            <span class="box" aria-hidden="true"><app-icon name="check" [stroke]="3" /></span>
-            Aplicar al guardar
-          </label>
+          <div class="sub-actions">
+            <label class="check">
+              <input type="checkbox" [checked]="applyOnSave()" (change)="applyOnSave.set($any($event.target).checked)" />
+              <span class="box" aria-hidden="true"><app-icon name="check" [stroke]="3" /></span>
+              Aplicar al guardar
+            </label>
+            <button type="button" class="link-btn" (click)="resetColors()" [disabled]="!dirty()">
+              <app-icon name="refresh" /> Deshacer cambios
+            </button>
+          </div>
 
           <div class="actions">
             <button type="button" class="btn" (click)="toggleTrial()" [attr.aria-pressed]="trialOn()">
@@ -73,11 +78,6 @@
             <button type="submit" class="btn btn--primary">
               <app-icon name="check" [stroke]="2.4" />
               {{ editing() ? 'Guardar cambios' : 'Guardar paleta' }}
-            </button>
-          </div>
-          <div class="sub-actions">
-            <button type="button" class="link-btn" (click)="resetColors()" [disabled]="!dirty()">
-              <app-icon name="refresh" /> Deshacer cambios
             </button>
           </div>
         </form>
@@ -108,8 +108,8 @@
         </div>
       </header>
 
-      <div class="pane-body scroll-y">
-        <app-landing-preview [colors]="theme.forMode(draft())" [vision]="previewVision()" />
+      <div class="pane-body pv-body">
+        <app-landing-preview [colors]="theme.forMode(draft())" [vision]="previewVision()" [fit]="true" />
       </div>
     </section>
   </div>

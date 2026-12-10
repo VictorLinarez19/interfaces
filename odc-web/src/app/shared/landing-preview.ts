@@ -28,9 +28,11 @@ const VIRTUAL_WIDTH = 1280;
   host: {
     '[style]': 'hostVars()',
     'role': 'img',
+    '[class.is-fit]': 'fit()',
     '[attr.aria-label]': '"Vista previa de la página de inicio" + (vision() !== "normal" ? " simulando " + vision() : "")',
   },
   template: `
+    <div class="stage">
     <div class="frame" [style.zoom]="zoom()">
       <header class="top">
         <span class="logo">
@@ -78,6 +80,7 @@ const VIRTUAL_WIDTH = 1280;
         </section>
       }
     </div>
+    </div>
   `,
   styles: `
     :host {
@@ -98,6 +101,18 @@ const VIRTUAL_WIDTH = 1280;
       color: var(--text);
       font-family: var(--font-body);
       container-type: inline-size;
+    }
+
+    /* Modo «fit»: ocupa el contenedor y escala la página entera para que quepa sin desplazamiento. */
+    :host(.is-fit) {
+      height: 100%; min-height: 0; min-width: 0;
+      display: flex; justify-content: center; align-items: flex-start;
+      border: 0; background: transparent;
+    }
+    :host(.is-fit) .stage {
+      flex: none; width: fit-content; overflow: hidden;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
     }
 
     .frame {
@@ -158,6 +173,8 @@ export class LandingPreview implements OnDestroy {
   readonly vision = input<VisionMode>('normal');
   /** Solo barra y banner (para la comparación de daltonismo). */
   readonly compact = input(false);
+  /** Escala la página completa (ancho y alto) para que quepa en el contenedor sin desplazamiento. */
+  readonly fit = input(false);
 
   protected units = UNITS;
   protected zoom = signal(0.5);
@@ -183,13 +200,26 @@ export class LandingPreview implements OnDestroy {
   constructor() {
     afterNextRender(() => {
       const el = this.host.nativeElement as HTMLElement;
+      const stage = el.querySelector('.stage') as HTMLElement;
       const update = () => {
         const w = el.clientWidth;
-        if (w > 0) this.zoom.set(w / VIRTUAL_WIDTH);
+        if (w <= 0) return;
+        let z = w / VIRTUAL_WIDTH;
+        if (this.fit()) {
+          // Alto natural de la página (sin escalar) a partir del alto actual del escenario.
+          const natural = stage.clientHeight / this.zoom();
+          const h = el.clientHeight;
+          if (natural > 0 && h > 0) z = Math.min((w - 2) / VIRTUAL_WIDTH, (h - 2) / natural);
+        }
+        z = Math.round(z * 10000) / 10000;
+        // Umbral para evitar oscilaciones por redondeo de píxeles entre medición y escala.
+        if (z > 0 && Math.abs(z - this.zoom()) > 0.002) this.zoom.set(z);
       };
       update();
       this.observer = new ResizeObserver(update);
       this.observer.observe(el);
+      // En modo fit también se recalcula si cambia el alto de la página (imágenes, fuentes…).
+      if (this.fit()) this.observer.observe(stage);
     });
   }
 
