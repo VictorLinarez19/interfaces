@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild,
 } from '@angular/core';
 import { Unidad } from '../datos/materia';
 import { Icono } from './icono';
@@ -12,6 +12,7 @@ const ARRASTRE_MINIMO = 60;
  * Las unidades van en una fila que ocupa todo el ancho de la pantalla.
  * · En celular se desliza con el dedo; en computadora, arrastrando con el mouse.
  * · Las flechas de los lados pasan a la unidad anterior o siguiente.
+ * · El selector de abajo abre la lista de unidades para saltar directo a cualquiera.
  * El deslizamiento lo hace el propio navegador (scroll con "scroll-snap"),
  * así que funciona igual con dedo, mouse, teclado o trackpad.
  */
@@ -19,6 +20,10 @@ const ARRASTRE_MINIMO = 60;
   selector: 'app-carrusel-unidades',
   imports: [Icono],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'alClicFuera($event)',
+    '(document:keydown.escape)': 'listaAbierta.set(false)',
+  },
   template: `
     <div class="carrusel" [class.visible]="visible()" [class.entrando]="entrando()">
       <!-- La "pista" es la fila que se desliza -->
@@ -51,10 +56,42 @@ const ARRASTRE_MINIMO = 60;
       </button>
 
     </div>
+
+    <!-- Selector: salta directo a cualquier unidad sin pasar una por una -->
+    <div class="selector" [class.visible]="visible()">
+      <button #botonSelector type="button" class="selector-boton" (click)="alternarLista()"
+        aria-haspopup="listbox" [attr.aria-expanded]="listaAbierta()" aria-controls="lista-unidades">
+        <span class="selector-num">{{ unidadActual().romano }}</span>
+        <span class="selector-titulo">{{ unidadActual().titulo }}</span>
+        <span class="selector-total">{{ actual() + 1 }}/{{ unidades().length }}</span>
+        <app-icono nombre="abajo" class="selector-icono" [grosor]="2" />
+      </button>
+
+      @if (listaAbierta()) {
+        <ul class="lista" id="lista-unidades" role="listbox" aria-label="Elegir unidad"
+          [attr.aria-activedescendant]="'opcion-unidad-' + resaltada()" tabindex="-1" #lista
+          (keydown)="alTeclearEnLista($event)">
+          @for (u of unidades(); track u.numero; let i = $index) {
+            <li role="option" class="opcion" [id]="'opcion-unidad-' + i"
+              [attr.aria-selected]="i === actual()" [class.resaltada]="i === resaltada()"
+              (click)="elegir(i)" (pointerenter)="resaltada.set(i)">
+              <img [src]="u.imagen" alt="" width="64" height="40" loading="lazy" />
+              <span class="opcion-num">{{ u.romano }}</span>
+              <span class="opcion-titulo">{{ u.titulo }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
   `,
   styles: `
     /* El carrusel se sale del margen de la sección para llegar a los bordes de la pantalla. */
-    :host { display: block; margin-inline: calc(-1 * var(--gutter)); }
+    :host {
+      display: block; margin-inline: calc(-1 * var(--gutter));
+      /* Alto máximo de la tarjeta: lo que queda de pantalla bajo la barra, el título y el selector,
+         para que al pulsar «Contenido» se vea entera sin bajar. */
+      --alto-libre: calc(100svh - var(--topbar-h) - var(--alto-cabecera, 96px) - 92px);
+    }
     .carrusel { position: relative; }
 
     /* ------------------------------------------------ pista */
@@ -62,7 +99,8 @@ const ARRASTRE_MINIMO = 60;
       position: relative;
       display: grid;
       grid-auto-flow: column;
-      grid-auto-columns: min(76vw, 1000px);
+      /* Ancho = el que cabe a lo alto, conservando la proporción 16:8.5 de la tarjeta */
+      grid-auto-columns: min(76vw, 1000px, max(240px, var(--alto-libre)) * 16 / 8.5);
       gap: clamp(14px, 2vw, 24px);
       padding: 6px var(--gutter) 10px;
       overflow-x: auto;
@@ -148,12 +186,61 @@ const ARRASTRE_MINIMO = 60;
     }
     .flecha.oculta { opacity: 0; pointer-events: none; transform: scale(.8); }
 
+    /* ------------------------------------------------ selector de unidad */
+    .selector {
+      position: relative; display: flex; justify-content: center;
+      margin-top: 14px; padding-inline: var(--gutter);
+      opacity: 0; transform: translateY(10px); transition: opacity .5s ease .5s, transform .5s var(--ease) .5s;
+    }
+    .selector.visible { opacity: 1; transform: none; }
+    .selector-boton {
+      display: inline-flex; align-items: center; gap: 12px; max-width: 100%;
+      height: 46px; padding: 0 14px 0 6px;
+      background: var(--surface); border: 1px solid var(--line-strong); color: var(--text);
+      transition: border-color .2s;
+    }
+    .selector-boton:hover, .selector-boton[aria-expanded='true'] { border-color: var(--accent); }
+    .selector-boton:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .selector-num {
+      display: grid; place-items: center; min-width: 40px; height: 34px; padding: 0 6px;
+      background: var(--accent); color: var(--on-accent);
+      font-family: var(--font-display); font-weight: 700; font-size: 14px;
+    }
+    .selector-titulo { font-family: var(--font-display); font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .selector-total { font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: .06em; }
+    .selector-icono { width: 16px; height: 16px; color: var(--muted); transition: transform .25s var(--ease); }
+    .selector-boton[aria-expanded='true'] .selector-icono { transform: rotate(180deg); }
+
+    /* La lista se abre hacia arriba, sobre las tarjetas, para no salirse de la pantalla. */
+    .lista {
+      position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; z-index: 5;
+      width: min(440px, calc(100vw - 24px)); max-height: min(420px, calc(100svh - var(--topbar-h) - 90px));
+      overflow-y: auto; padding: 6px;
+      display: grid; gap: 2px;
+      background: var(--surface); border: 1px solid var(--line-strong);
+      box-shadow: 0 24px 50px -20px rgb(0 0 0 / .6);
+      animation: lista-entra .22s var(--ease) both;
+      outline: none;
+    }
+    @keyframes lista-entra { from { opacity: 0; transform: translateY(8px); } }
+    .opcion {
+      display: grid; grid-template-columns: 64px 40px minmax(0, 1fr); align-items: center; gap: 10px;
+      padding: 6px; cursor: pointer; border: 1px solid transparent;
+    }
+    .opcion img { width: 64px; height: 40px; object-fit: cover; }
+    .opcion-num { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--accent); text-align: center; }
+    .opcion-titulo { font-size: 14px; line-height: 1.25; }
+    .opcion.resaltada { background: var(--accent-soft); }
+    .opcion[aria-selected='true'] { border-color: var(--accent); }
+
     /* ------------------------------------------------ celular */
     @media (max-width: 700px) {
-      .pista { grid-auto-columns: 84vw; }
+      .pista { grid-auto-columns: min(84vw, max(240px, var(--alto-libre)) * 4 / 5); }
       .diapositiva { aspect-ratio: 4 / 5; }
       .flecha { width: 46px; height: 46px; top: 24%; }
       .flecha app-icono { width: 18px; height: 18px; }
+      .selector-boton { height: 42px; gap: 10px; }
+      .selector-titulo { font-size: 14px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .pista { scroll-behavior: auto; }
@@ -171,6 +258,15 @@ export class CarruselUnidades {
   /** true solo durante la animación de entrada (las unidades llegan una tras otra). */
   protected entrando = signal(false);
   protected arrastrando = signal(false);
+  /** Lista de unidades del selector. */
+  protected listaAbierta = signal(false);
+  /** Opción resaltada en la lista (con el mouse o las flechas del teclado). */
+  protected resaltada = signal(0);
+  protected unidadActual = computed(() => this.unidades()[this.actual()]);
+
+  private host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+  private lista = viewChild<ElementRef<HTMLElement>>('lista');
+  private botonSelector = viewChild.required<ElementRef<HTMLElement>>('botonSelector');
 
   private pista = viewChild.required<ElementRef<HTMLElement>>('pista');
   /** Datos del arrastre con mouse: dónde empezó y desde qué unidad. */
@@ -190,6 +286,48 @@ export class CarruselUnidades {
       vigia.observe(this.pista().nativeElement);
       alDestruir.onDestroy(() => vigia.disconnect());
     });
+  }
+
+  /* ------------------------------------------------ selector */
+
+  protected alternarLista(): void {
+    if (this.listaAbierta()) { this.listaAbierta.set(false); return; }
+    this.resaltada.set(this.actual());
+    this.listaAbierta.set(true);
+    // Foco en la lista para poder elegir con el teclado.
+    setTimeout(() => {
+      const lista = this.lista()?.nativeElement;
+      lista?.focus();
+      lista?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  protected elegir(i: number): void {
+    this.listaAbierta.set(false);
+    this.irA(i);
+    this.botonSelector().nativeElement.focus();
+  }
+
+  protected alTeclearEnLista(e: KeyboardEvent): void {
+    const total = this.unidades().length;
+    const mover: Record<string, number> = {
+      ArrowDown: this.resaltada() + 1, ArrowUp: this.resaltada() - 1, Home: 0, End: total - 1,
+    };
+    if (e.key in mover) {
+      e.preventDefault();
+      this.resaltada.set(Math.max(0, Math.min(total - 1, mover[e.key])));
+      this.lista()?.nativeElement.querySelector(`#opcion-unidad-${this.resaltada()}`)?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      this.elegir(this.resaltada());
+    } else if (e.key === 'Tab') {
+      this.listaAbierta.set(false);
+    }
+  }
+
+  /** Un clic fuera del selector cierra la lista. */
+  protected alClicFuera(e: MouseEvent): void {
+    if (this.listaAbierta() && !this.host.querySelector('.selector')?.contains(e.target as Node)) this.listaAbierta.set(false);
   }
 
   /** Desliza la pista hasta la unidad `i`. */
