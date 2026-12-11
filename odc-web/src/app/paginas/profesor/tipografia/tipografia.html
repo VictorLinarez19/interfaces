@@ -1,0 +1,237 @@
+<div class="cfg page-enter" [attr.data-zona]="zona()">
+  <!-- ============================================ ENCABEZADO -->
+  <header class="cfg-head">
+    <h1 class="cfg-title">Tipografía</h1>
+    <div class="cfg-status">
+      <span class="cur">
+        <span class="cur-aa" [style.font-family]="tipografia.familiaCss(tipografia.activa().fuenteTitulos)">Aa</span>
+        {{ tipografia.activa().nombre }}
+      </span>
+    </div>
+  </header>
+
+  <!-- Pestañas: solo aparecen en pantallas pequeñas -->
+  <div class="tabs" role="tablist" aria-label="Secciones de la configuración">
+    <button role="tab" type="button" class="tab" [attr.aria-selected]="zona() === 'formulario'" (click)="zona.set('formulario')">Formulario</button>
+    <button role="tab" type="button" class="tab" [attr.aria-selected]="zona() === 'vista'" (click)="zona.set('vista')">Vista previa</button>
+  </div>
+
+  <div class="zones">
+    <!-- ======================================== FORMULARIO -->
+    <section class="pane pane--form" aria-labelledby="titulo-formulario">
+      <header class="pane-head">
+        <h2 class="pane-title" id="titulo-formulario">{{ editando() ? 'Editar «' + editando()!.nombre + '»' : 'Nueva tipografía' }}</h2>
+        <div class="head-actions">
+          @if (editando()) {
+            <button type="button" class="btn btn--sm" (click)="nuevaConfig()"><app-icono nombre="mas" /> Nueva</button>
+          }
+          <!-- Solo en pantallas bajas: reemplaza al botón de abajo -->
+          <button type="button" class="btn btn--sm saved-mini" (click)="panelGuardadas.set(true)" aria-controls="panel-guardadas"
+            [attr.aria-expanded]="panelGuardadas()" aria-label="Tipografías guardadas" title="Tipografías guardadas">
+            <app-icono nombre="capas" /> <span class="count">{{ tipografia.configs().length }}</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="pane-body scroll-y">
+        <form class="form" (submit)="$event.preventDefault(); guardar()" novalidate>
+          <!-- 1. Nombre -->
+          <div class="field">
+            <label for="nombre-tipografia">Nombre</label>
+            <input id="nombre-tipografia" class="input" maxlength="40" placeholder="Ej. Clásica grande"
+              [value]="nombre()" (input)="alEscribirNombre($any($event.target).value)"
+              [class.is-invalid]="!!errorNombre()" [attr.aria-invalid]="!!errorNombre()" aria-describedby="error-nombre" />
+            @if (errorNombre()) { <p class="field-error" id="error-nombre">{{ errorNombre() }}</p> }
+          </div>
+
+          <!-- 2. Subir una fuente .ttf (con botón o arrastrando el archivo) -->
+          <div class="field">
+            <span class="field-label">Subir fuente (.ttf)</span>
+            <label class="drop" [class.is-drag]="arrastrando()" [class.is-busy]="subiendo()"
+              (dragover)="$event.preventDefault(); arrastrando.set(true)" (dragleave)="arrastrando.set(false)" (drop)="alSoltarArchivo($event)">
+              <input #archivo type="file" accept=".ttf,font/ttf,application/x-font-ttf" (change)="alElegirArchivo(archivo)"
+                aria-describedby="ayuda-subida" />
+              <span class="drop-ico"><app-icono [nombre]="subiendo() ? 'deshacer' : 'subir'" /></span>
+              <span class="drop-txt">
+                <b>{{ subiendo() ? 'Cargando fuente…' : 'Seleccionar archivo .ttf' }}</b>
+                <small id="ayuda-subida">o arrástralo aquí · máx. {{ maximoMb }} MB</small>
+              </span>
+            </label>
+            @if (errorSubida()) { <p class="field-error">{{ errorSubida() }}</p> }
+
+            <!-- Fuentes ya subidas -->
+            @if (subidas().length) {
+              <ul class="lib" aria-label="Fuentes subidas">
+                @for (f of subidas(); track f.id) {
+                  <li [class.is-new]="ultimaSubida()?.id === f.id">
+                    <app-icono nombre="archivo" />
+                    <span class="lib-name" [style.font-family]="tipografia.familiaCss(f.id)">{{ f.nombre }}</span>
+                    <span class="lib-size">{{ enKb(f.tamano) }}</span>
+                    <button type="button" class="icon-btn" (click)="borrarFuente(f)" [disabled]="fuenteEnUso(f.id)"
+                      [attr.aria-label]="'Eliminar fuente ' + f.nombre"
+                      [title]="fuenteEnUso(f.id) ? 'En uso por una configuración guardada' : 'Eliminar fuente'">
+                      <app-icono [nombre]="fuenteEnUso(f.id) ? 'candado' : 'borrar'" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+
+          <!-- 3. Qué fuente usar en títulos y en párrafos -->
+          <div class="fonts-row">
+            <div class="field">
+              <label for="fuente-titulos">Títulos</label>
+              <select id="fuente-titulos" class="input" [value]="fuenteTitulos()" (change)="fuenteTitulos.set($any($event.target).value)">
+                <optgroup label="Integradas">
+                  @for (f of incluidas(); track f.id) { <option [value]="f.id" [selected]="f.id === fuenteTitulos()">{{ f.nombre }}</option> }
+                </optgroup>
+                @if (subidas().length) {
+                  <optgroup label="Subidas (.ttf)">
+                    @for (f of subidas(); track f.id) { <option [value]="f.id" [selected]="f.id === fuenteTitulos()">{{ f.nombre }}</option> }
+                  </optgroup>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="fuente-parrafos">Párrafos</label>
+              <select id="fuente-parrafos" class="input" [value]="fuenteParrafos()" (change)="fuenteParrafos.set($any($event.target).value)">
+                <optgroup label="Integradas">
+                  @for (f of incluidas(); track f.id) { <option [value]="f.id" [selected]="f.id === fuenteParrafos()">{{ f.nombre }}</option> }
+                </optgroup>
+                @if (subidas().length) {
+                  <optgroup label="Subidas (.ttf)">
+                    @for (f of subidas(); track f.id) { <option [value]="f.id" [selected]="f.id === fuenteParrafos()">{{ f.nombre }}</option> }
+                  </optgroup>
+                }
+              </select>
+            </div>
+          </div>
+
+          <!-- 4. Tamaños: casilla numérica con botones − y + -->
+          <fieldset class="sizes">
+            <legend class="field-label">Tamaños (px)</legend>
+            @for (campo of camposTamano; track campo) {
+              <div class="size" [class.is-invalid]="!!erroresTamano()[campo]">
+                <label [for]="'tamano-' + campo" class="sz-label">
+                  {{ limites[campo].etiqueta }} <small>{{ limites[campo].min }}–{{ limites[campo].max }}</small>
+                </label>
+                <div class="stepper">
+                  <button type="button" (click)="cambiarTamano(campo, -1)" [attr.aria-label]="'Reducir ' + limites[campo].etiqueta"><app-icono nombre="menos" /></button>
+                  <input [id]="'tamano-' + campo" type="number" inputmode="numeric" step="1"
+                    [min]="limites[campo].min" [max]="limites[campo].max" [value]="tamanos()[campo]"
+                    (input)="escribirTamano(campo, $any($event.target).value)"
+                    [attr.aria-invalid]="!!erroresTamano()[campo]" [attr.aria-describedby]="'error-tamano-' + campo" />
+                  <span class="px">px</span>
+                  <button type="button" (click)="cambiarTamano(campo, 1)" [attr.aria-label]="'Aumentar ' + limites[campo].etiqueta"><app-icono nombre="mas" /></button>
+                </div>
+                @if (erroresTamano()[campo]) { <p class="field-error sz-err" [id]="'error-tamano-' + campo">{{ erroresTamano()[campo] }}</p> }
+              </div>
+            }
+          </fieldset>
+
+          <div class="sub-actions">
+            <label class="check">
+              <input type="checkbox" [checked]="aplicarAlGuardar()" (change)="aplicarAlGuardar.set($any($event.target).checked)" />
+              <span class="box" aria-hidden="true"><app-icono nombre="check" [grosor]="3" /></span>
+              Aplicar al guardar
+            </label>
+            <button type="button" class="link-btn" (click)="deshacerCambios()" [disabled]="!hayCambios()">
+              <app-icono nombre="deshacer" /> Deshacer cambios
+            </button>
+          </div>
+
+          <div class="actions actions--single">
+            <button type="submit" class="btn btn--primary">
+              <app-icono nombre="check" [grosor]="2.4" /> {{ editando() ? 'Guardar cambios' : 'Guardar tipografía' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <footer class="pane-foot">
+        <button type="button" class="btn btn--block saved-btn" (click)="panelGuardadas.set(true)" aria-controls="panel-guardadas"
+          [attr.aria-expanded]="panelGuardadas()">
+          <app-icono nombre="capas" /> Tipografías guardadas <span class="count">{{ tipografia.configs().length }}</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ======================================== VISTA PREVIA -->
+    <section class="pane pane--preview" aria-labelledby="titulo-vista">
+      <header class="pane-head">
+        <h2 class="pane-title" id="titulo-vista">Vista previa</h2>
+        <span class="pv-fonts">{{ nombreFuenteTitulos() }} · {{ nombreFuenteParrafos() }}</span>
+      </header>
+      <div class="pane-body pv-body">
+        <app-vista-previa [fuentes]="fuentesVistaPrevia()" [ajustar]="true" />
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================================== TIPOGRAFÍAS GUARDADAS (panel lateral) -->
+  @if (panelGuardadas()) {
+    <div class="scrim" (click)="panelGuardadas.set(false)" aria-hidden="true"></div>
+  }
+  <aside id="panel-guardadas" class="drawer" [class.is-open]="panelGuardadas()" [attr.inert]="panelGuardadas() ? null : ''"
+    aria-labelledby="titulo-guardadas">
+    <header class="pane-head">
+      <h2 class="pane-title" id="titulo-guardadas">Tipografías guardadas</h2>
+      <button type="button" class="icon-btn" (click)="panelGuardadas.set(false)" aria-label="Cerrar tipografías guardadas">
+        <app-icono nombre="cerrar" />
+      </button>
+    </header>
+
+    <ul class="pane-body scroll-y registry">
+      @for (c of tipografia.configs(); track c.id) {
+        <li class="entry" [class.is-active]="c.id === tipografia.idActiva()" [class.is-editing]="c.id === idEditando()">
+          <div class="e-top">
+            <span class="e-name">{{ c.nombre }}</span>
+            @if (c.id === tipografia.idActiva()) {
+              <span class="badge-active"><app-icono nombre="check" [grosor]="2.6" /> Activa</span>
+            }
+          </div>
+
+          <div class="e-sample">
+            <span class="e-aa" [style.font-family]="tipografia.familiaCss(c.fuenteTitulos)">Aa</span>
+            <dl class="e-fonts">
+              <div><dt>Títulos</dt><dd [style.font-family]="tipografia.familiaCss(c.fuenteTitulos)">{{ tipografia.fuentePorId(c.fuenteTitulos).nombre }}</dd></div>
+              <div><dt>Párrafos</dt><dd [style.font-family]="tipografia.familiaCss(c.fuenteParrafos)">{{ tipografia.fuentePorId(c.fuenteParrafos).nombre }}</dd></div>
+            </dl>
+          </div>
+
+          <div class="e-meta">
+            <span>{{ c.tamanos.titulo }} / {{ c.tamanos.subtitulo }} / {{ c.tamanos.parrafo }} px</span>
+            <span>{{ c.actualizada | date: 'dd/MM/yyyy' }}</span>
+          </div>
+
+          <div class="e-actions">
+            @if (c.id === tipografia.idActiva()) {
+              <button type="button" class="btn btn--sm" disabled><app-icono nombre="check" /> Aplicada</button>
+            } @else {
+              <button type="button" class="btn btn--sm btn--apply" (click)="aplicar(c)"><app-icono nombre="aplicar" /> Aplicar</button>
+            }
+            <button type="button" class="icon-btn" (click)="editar(c)" [disabled]="c.bloqueada"
+              [attr.aria-label]="'Editar ' + c.nombre" [title]="c.bloqueada ? 'Configuración del sistema' : 'Editar'">
+              <app-icono [nombre]="c.bloqueada ? 'candado' : 'editar'" />
+            </button>
+            <button type="button" class="icon-btn" (click)="pedirBorrar(c)" [disabled]="c.bloqueada"
+              [attr.aria-label]="'Eliminar ' + c.nombre" [title]="c.bloqueada ? 'No se puede eliminar' : 'Eliminar'">
+              <app-icono nombre="borrar" />
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </aside>
+</div>
+
+<!-- Confirmar antes de borrar -->
+<app-confirmar-borrado
+  [abierto]="!!aBorrar()"
+  tipo="configuración tipográfica"
+  [nombre]="aBorrar()?.nombre ?? ''"
+  [estaActiva]="aBorrar()?.id === tipografia.idActiva()"
+  [alternativas]="alternativas()"
+  (confirmar)="confirmarBorrado($event)"
+  (cancelar)="aBorrar.set(null)" />

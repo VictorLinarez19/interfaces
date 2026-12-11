@@ -1,0 +1,74 @@
+<app-marco-acceso>
+  <form class="form" [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+    <h1 class="f-title">Crear cuenta</h1>
+
+    <fieldset class="role">
+      <legend class="sr-only">Tipo de usuario</legend>
+      <div class="segmented">
+        <input type="radio" id="r-estudiante" value="estudiante" formControlName="rol" />
+        <label for="r-estudiante"><app-icono nombre="usuario" /> Estudiante</label>
+        <input type="radio" id="r-profesor" value="profesor" formControlName="rol" />
+        <label for="r-profesor"><app-icono nombre="chip" /> Profesor</label>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="nombre">Nombre</label>
+      <input id="nombre" class="input" formControlName="nombre" autocomplete="name" placeholder="Nombre y apellido"
+        [class.is-invalid]="tieneError('nombre')" [attr.aria-invalid]="tieneError('nombre')" aria-describedby="error-nombre" />
+      @if (tieneError('nombre')) { <p class="field-error" id="error-nombre">{{ mensaje('nombre') }}</p> }
+    </div>
+
+    <div class="field">
+      <label for="correo">Correo</label>
+      <input id="correo" class="input" type="email" formControlName="correo" autocomplete="email"
+        placeholder="nombre@ujap.edu.ve" [class.is-invalid]="tieneError('correo')" [attr.aria-invalid]="tieneError('correo')"
+        aria-describedby="error-correo" />
+      @if (tieneError('correo')) { <p class="field-error" id="error-correo">{{ mensaje('correo') }}</p> }
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label for="clave">Contraseña</label>
+        <div class="pass">
+          <input id="clave" class="input" [type]="verClave() ? 'text' : 'password'" formControlName="clave"
+            autocomplete="new-password" placeholder="Mín. 8, letras y números" [class.is-invalid]="tieneError('clave')"
+            [attr.aria-invalid]="tieneError('clave')" aria-describedby="error-clave medidor-clave" />
+          <button type="button" class="reveal" (click)="verClave.set(!verClave())"
+            [attr.aria-label]="verClave() ? 'Ocultar contraseñas' : 'Mostrar contraseñas'" [attr.aria-pressed]="verClave()">
+            <app-icono [nombre]="verClave() ? 'ojo-tachado' : 'ojo'" />
+          </button>
+        </div>
+        @if (tieneError('clave')) { <p class="field-error" id="error-clave">{{ mensaje('clave') }}</p> }
+      </div>
+
+      <div class="field">
+        <label for="confirmar">Confirmar</label>
+        <input id="confirmar" class="input" [type]="verClave() ? 'text' : 'password'" formControlName="confirmar"
+          autocomplete="new-password" placeholder="Repite la contraseña" [class.is-invalid]="tieneError('confirmar')"
+          [attr.aria-invalid]="tieneError('confirmar')" aria-describedby="error-confirmar" />
+        @if (tieneError('confirmar')) { <p class="field-error" id="error-confirmar">{{ mensaje('confirmar') }}</p> }
+      </div>
+    </div>
+
+    <div class="meter-row" id="medidor-clave">
+      <!-- Medidor de seguridad: se encienden de 0 a 4 rayas -->
+      <div class="meter" style="flex:1" aria-hidden="true">
+        @for (i of [1, 2, 3, 4]; track i) { <i [class.on]="fuerza() >= i"></i> }
+      </div>
+      <span class="label">Seguridad: {{ textoFuerza() }}</span>
+    </div>
+
+    @if (error()) {
+      <p class="form-alert" role="alert"><app-icono nombre="alerta" [grosor]="2" /> {{ error() }}</p>
+    }
+
+    <button type="submit" class="btn btn--primary btn--lg btn--block" [disabled]="cargando()">
+      {{ cargando() ? 'Registrando…' : 'Registrar' }}
+    </button>
+
+    <div class="f-foot">
+      <span>¿Ya tienes cuenta? <a routerLink="/ingresar" class="link">Ingresa</a></span>
+    </div>
+  </form>
+</app-marco-acceso>

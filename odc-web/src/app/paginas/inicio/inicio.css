@@ -1,0 +1,52 @@
+:host { display: block; }
+
+/* ------------------------------------------------------------ banner */
+.banner {
+  min-height: calc(100svh - var(--topbar-h));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  padding: clamp(32px, 6vh, 72px) var(--gutter);
+}
+
+.banner-texto { display: grid; gap: 20px; justify-items: start; }
+
+.banner-titulo {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(calc(var(--fs-title) * 1.4), 10vw);
+  line-height: 1;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.banner-descripcion { color: var(--muted); font-size: var(--t-body); line-height: 1.6; max-width: 60ch; text-wrap: pretty; }
+
+.botones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+
+.banner-imagen { height: min(560px, 62vh); min-width: 0; }
+.banner-imagen app-procesador-3d { height: 100%; }
+
+/* ------------------------------------------------------------ contenido */
+.contenido {
+  padding: clamp(40px, 8vh, 88px) var(--gutter);
+  border-top: 1px solid var(--line);
+  overflow-x: clip; /* el carrusel llega a los bordes sin crear desplazamiento horizontal en la página */
+}
+
+.contenido-titulo {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--t-subtitle);
+  letter-spacing: -.02em;
+  margin-bottom: clamp(20px, 4vh, 36px);
+}
+
+/* El carrusel tiene sus propios estilos en componentes/carrusel-unidades.ts */
+
+/* ------------------------------------------------------------ celular y tableta */
+@media (max-width: 860px) {
+  .banner { grid-template-columns: 1fr; min-height: 0; text-align: left; }
+  .banner-imagen { height: min(360px, 46vh); }
+}

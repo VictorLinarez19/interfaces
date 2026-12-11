@@ -1,0 +1,57 @@
+<app-marco-acceso>
+  <form class="form" [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+    <h1 class="f-title">Ingresar</h1>
+
+    <!-- Tipo de usuario -->
+    <fieldset class="role">
+      <legend class="sr-only">Tipo de usuario</legend>
+      <div class="segmented">
+        <input type="radio" id="rol-estudiante" value="estudiante" formControlName="rol" />
+        <label for="rol-estudiante"><app-icono nombre="usuario" /> Estudiante</label>
+        <input type="radio" id="rol-profesor" value="profesor" formControlName="rol" />
+        <label for="rol-profesor"><app-icono nombre="chip" /> Profesor</label>
+      </div>
+    </fieldset>
+
+    <!-- Correo -->
+    <div class="field">
+      <label for="identificador">Correo</label>
+      <input id="identificador" class="input" type="text" formControlName="identificador" autocomplete="username"
+        placeholder="nombre@ujap.edu.ve" [class.is-invalid]="tieneError('identificador')"
+        [attr.aria-invalid]="tieneError('identificador')" aria-describedby="error-identificador" />
+      @if (tieneError('identificador')) {
+        <p class="field-error" id="error-identificador">Escribe tu correo.</p>
+      }
+    </div>
+
+    <!-- Contraseña (con botón para mostrarla u ocultarla) -->
+    <div class="field">
+      <label for="clave">Contraseña</label>
+      <div class="pass">
+        <input id="clave" class="input" [type]="verClave() ? 'text' : 'password'" formControlName="clave"
+          autocomplete="current-password" placeholder="••••••••" [class.is-invalid]="tieneError('clave')"
+          [attr.aria-invalid]="tieneError('clave')" aria-describedby="error-clave" />
+        <button type="button" class="reveal" (click)="verClave.set(!verClave())"
+          [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'" [attr.aria-pressed]="verClave()">
+          <app-icono [nombre]="verClave() ? 'ojo-tachado' : 'ojo'" />
+        </button>
+      </div>
+      @if (tieneError('clave')) {
+        <p class="field-error" id="error-clave">Escribe tu contraseña.</p>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="form-alert" role="alert"><app-icono nombre="alerta" [grosor]="2" /> {{ error() }}</p>
+    }
+
+    <button type="submit" class="btn btn--primary btn--lg btn--block" [disabled]="cargando()">
+      {{ cargando() ? 'Verificando…' : 'Ingresar' }}
+    </button>
+
+    <div class="f-foot">
+      <span>¿No tienes cuenta? <a routerLink="/registro" class="link">Regístrate</a></span>
+      <button type="button" class="link link--muted" (click)="usarCuentaDemo()">Usar cuenta demo</button>
+    </div>
+  </form>
+</app-marco-acceso>

@@ -81,8 +81,8 @@ body::before {
   pointer-events: none;
   background: var(--pattern-ink);
   opacity: var(--pattern-alpha);
-  -webkit-mask: url('/bg-pattern.png') center / cover no-repeat;
-  mask: url('/bg-pattern.png') center / cover no-repeat;
+  -webkit-mask: url('/imagenes/fondo.png') center / cover no-repeat;
+  mask: url('/imagenes/fondo.png') center / cover no-repeat;
   transition: background-color .25s var(--ease);
 }
 
@@ -191,7 +191,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .42; cursor: not-allowed; }
-.btn app-icon { width: 15px; height: 15px; flex: none; }
+.btn app-icono { width: 15px; height: 15px; flex: none; }
 
 .btn--primary {
   border: 0;
@@ -215,7 +215,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .btn--ghost:hover:not(:disabled) { border-color: var(--line-strong); }
 
 .btn--sm { --h: 30px; padding: 0 10px; font-size: 10.5px; gap: 6px; }
-.btn--sm app-icon { width: 13px; height: 13px; }
+.btn--sm app-icono { width: 13px; height: 13px; }
 .btn--lg { --h: 48px; padding: 0 22px; font-size: 12.5px; }
 .btn--block { width: 100%; }
 
@@ -229,19 +229,19 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 }
 .icon-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
-.icon-btn app-icon { width: 14px; height: 14px; }
+.icon-btn app-icono { width: 14px; height: 14px; }
 
 /* Navegación central del encabezado: texto plano; la sección actual se marca con un
    sombreado de color que sube desde abajo y se desliza al cambiar de sección
-   (el indicador lo crea shared/nav-indicator.ts) */
-.topnav {
+   (el indicador lo crea componentes/indicador-menu.ts) */
+.menu-central {
   position: relative;
   display: inline-flex;
   align-items: stretch;
   gap: 6px;
   align-self: stretch;
 }
-.topnav a, .topnav button {
+.menu-central a, .menu-central button {
   position: relative;
   z-index: 1;
   display: inline-flex;
@@ -257,13 +257,13 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   white-space: nowrap;
   transition: color .35s;
 }
-.topnav-ind, .topnav a::after, .topnav button::after {
+.menu-central-indicador, .menu-central a::after, .menu-central button::after {
   background:
     linear-gradient(var(--accent), var(--accent)) bottom / 60% 2px no-repeat,
     radial-gradient(70% 100% at 50% 100%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 75%);
 }
 /* Pista suave al pasar el mouse */
-.topnav a::after, .topnav button::after {
+.menu-central a::after, .menu-central button::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -271,10 +271,10 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   opacity: 0;
   transition: opacity .3s;
 }
-.topnav a:not(.is-current):hover::after, .topnav button:not(.is-current):hover::after { opacity: .25; }
-.topnav a:hover, .topnav button:hover, .topnav .is-current { color: var(--text); }
+.menu-central a:not(.actual):hover::after, .menu-central button:not(.actual):hover::after { opacity: .25; }
+.menu-central a:hover, .menu-central button:hover, .menu-central .actual { color: var(--text); }
 /* Indicador deslizante */
-.topnav-ind {
+.menu-central-indicador {
   position: absolute;
   top: 0; bottom: 0; left: 0;
   width: 0;
@@ -285,9 +285,9 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
     width .5s cubic-bezier(.65, 0, .35, 1),
     opacity .3s;
 }
-@media (prefers-reduced-motion: reduce) { .topnav-ind { transition: opacity .2s; } }
+@media (prefers-reduced-motion: reduce) { .menu-central-indicador { transition: opacity .2s; } }
 @media (max-width: 420px) {
-  .topnav a, .topnav button { padding: 0 12px; font-size: 13px; }
+  .menu-central a, .menu-central button { padding: 0 12px; font-size: 13px; }
 }
 
 /* ------------------------------------------------------------ formularios */
@@ -444,7 +444,7 @@ select.input option { background: var(--surface); color: var(--text); }
   text-transform: uppercase;
   white-space: nowrap;
 }
-.badge-active app-icon { width: 11px; height: 11px; }
+.badge-active app-icono { width: 11px; height: 11px; }
 
 /* Resultado WCAG: icono + texto */
 .verdict {
@@ -458,7 +458,7 @@ select.input option { background: var(--surface); color: var(--text); }
   text-transform: uppercase;
   white-space: nowrap;
 }
-.verdict app-icon { width: 13px; height: 13px; }
+.verdict app-icono { width: 13px; height: 13px; }
 .verdict--pass { color: var(--text); }
 .verdict--fail { color: var(--text); text-decoration: underline dashed; text-underline-offset: 3px; }
 

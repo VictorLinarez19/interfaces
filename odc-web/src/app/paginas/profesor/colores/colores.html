@@ -1,0 +1,237 @@
+<div class="cfg page-enter" [attr.data-zona]="zona()">
+  <!-- ============================================ ENCABEZADO -->
+  <header class="cfg-head">
+    <h1 class="cfg-title">Colores</h1>
+    <div class="cfg-status">
+      <span class="cur">
+        <span class="mini-sw">
+          @for (c of muestras(tema.activa().colores); track $index) { <i [style.background]="c"></i> }
+        </span>
+        {{ tema.activa().nombre }}
+      </span>
+    </div>
+  </header>
+
+  <!-- Pestañas: solo aparecen en pantallas pequeñas -->
+  <div class="tabs" role="tablist" aria-label="Secciones de la configuración">
+    <button role="tab" type="button" class="tab" [attr.aria-selected]="zona() === 'formulario'" (click)="zona.set('formulario')">Formulario</button>
+    <button role="tab" type="button" class="tab" [attr.aria-selected]="zona() === 'vista'" (click)="zona.set('vista')">Vista previa</button>
+  </div>
+
+  <div class="zones">
+    <!-- ======================================== FORMULARIO -->
+    <section class="pane pane--form" aria-labelledby="titulo-formulario">
+      <header class="pane-head">
+        <h2 class="pane-title" id="titulo-formulario">{{ editando() ? 'Editar «' + editando()!.nombre + '»' : 'Nueva paleta' }}</h2>
+        <div class="head-actions">
+          @if (consejos().length) {
+            <button type="button" class="btn btn--sm advice-chip" [class.is-danger]="hayGraves()" (click)="verConsejos()"
+              [attr.aria-label]="consejos().length + ' advertencias de color: ver detalle'" title="Ver advertencias de color">
+              <app-icono nombre="alerta" /> {{ consejos().length }}
+            </button>
+          }
+          @if (editando()) {
+            <button type="button" class="btn btn--sm" (click)="nuevaPaleta()"><app-icono nombre="mas" /> Nueva</button>
+          }
+          <!-- Solo en pantallas bajas: reemplaza al botón de abajo -->
+          <button type="button" class="btn btn--sm saved-mini" (click)="panelGuardadas.set(true)" aria-controls="panel-guardadas"
+            [attr.aria-expanded]="panelGuardadas()" aria-label="Paletas guardadas" title="Paletas guardadas">
+            <app-icono nombre="capas" /> <span class="count">{{ tema.paletas().length }}</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="pane-body scroll-y">
+        <form class="form" (submit)="$event.preventDefault(); guardar()" novalidate>
+          <!-- Nombre -->
+          <div class="field">
+            <label for="nombre-paleta">Nombre</label>
+            <input id="nombre-paleta" class="input" maxlength="40" placeholder="Ej. Azul noche"
+              [value]="nombre()" (input)="alEscribirNombre($any($event.target).value)"
+              [class.is-invalid]="!!errorNombre()" [attr.aria-invalid]="!!errorNombre()" aria-describedby="error-nombre" />
+            @if (errorNombre()) { <p class="field-error" id="error-nombre">{{ errorNombre() }}</p> }
+          </div>
+
+          <!-- Los cinco colores: selector visual + casilla #hex -->
+          <fieldset class="colors">
+            <legend class="field-label">Colores</legend>
+            @for (r of roles; track r.clave) {
+              <div class="crow" [class.is-invalid]="erroresHex()[r.clave]" [class.is-warn]="rolesConAviso().has(r.clave)">
+                <label class="swatch" [style.background]="borrador()[r.clave]">
+                  <input type="color" [value]="borrador()[r.clave]" (input)="elegirColor(r.clave, $any($event.target).value)"
+                    [attr.aria-label]="'Selector visual: ' + r.etiqueta" />
+                </label>
+                <div class="cmeta">
+                  <label class="cname" [for]="'hex-' + r.clave">
+                    {{ r.etiqueta }}
+                    @if (rolesConAviso().has(r.clave)) {
+                      <app-icono nombre="alerta" class="warn-ico" [title]="avisosDelRol(r.clave)" />
+                    }
+                  </label>
+                </div>
+                <input class="input hex" [id]="'hex-' + r.clave" maxlength="7" spellcheck="false" autocomplete="off"
+                  [value]="textoHex()[r.clave]" (input)="escribirHex(r.clave, $any($event.target).value)" (blur)="salirDeHex(r.clave)"
+                  [class.is-invalid]="!!erroresHex()[r.clave]" [attr.aria-invalid]="!!erroresHex()[r.clave]"
+                  [attr.aria-describedby]="'error-hex-' + r.clave" />
+                @if (erroresHex()[r.clave]) {
+                  <p class="field-error crow-err" [id]="'error-hex-' + r.clave">{{ erroresHex()[r.clave] }}</p>
+                }
+              </div>
+            }
+          </fieldset>
+
+          <div class="sub-actions">
+            <label class="check">
+              <input type="checkbox" [checked]="aplicarAlGuardar()" (change)="aplicarAlGuardar.set($any($event.target).checked)" />
+              <span class="box" aria-hidden="true"><app-icono nombre="check" [grosor]="3" /></span>
+              Aplicar al guardar
+            </label>
+            <button type="button" class="link-btn" (click)="deshacerCambios()" [disabled]="!hayCambios()">
+              <app-icono nombre="deshacer" /> Deshacer cambios
+            </button>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn" (click)="alternarPrueba()" [attr.aria-pressed]="enPrueba()">
+              <app-icono [nombre]="enPrueba() ? 'deshacer' : 'aplicar'" />
+              {{ enPrueba() ? 'Restaurar' : 'Previsualizar' }}
+            </button>
+            <button type="submit" class="btn btn--primary">
+              <app-icono nombre="check" [grosor]="2.4" />
+              {{ editando() ? 'Guardar cambios' : 'Guardar paleta' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <footer class="pane-foot">
+        <button type="button" class="btn btn--block saved-btn" (click)="panelGuardadas.set(true)" aria-controls="panel-guardadas"
+          [attr.aria-expanded]="panelGuardadas()">
+          <app-icono nombre="capas" /> Paletas guardadas <span class="count">{{ tema.paletas().length }}</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ======================================== VISTA PREVIA -->
+    <section class="pane pane--preview" aria-labelledby="titulo-vista">
+      <header class="pane-head">
+        <h2 class="pane-title" id="titulo-vista">Vista previa</h2>
+        <div class="pv-tools">
+          <!-- Simular daltonismo en la vista previa -->
+          <div class="vision-row" role="radiogroup" aria-label="Simulación de daltonismo en la vista previa">
+            @for (m of modosVision; track m.id) {
+              <button type="button" role="radio" class="vchip" [attr.aria-checked]="visionVistaPrevia() === m.id"
+                [title]="m.etiqueta" (click)="visionVistaPrevia.set(m.id)">{{ m.corto }}</button>
+            }
+          </div>
+          <button type="button" class="btn btn--sm" (click)="comparacionAbierta.set(true)" aria-label="Comparar simulaciones de daltonismo" title="Comparar">
+            <app-icono nombre="ojo" /> <span class="cmp-label">Comparar</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="pane-body pv-body">
+        <app-vista-previa [colores]="tema.segunModo(borrador())" [vision]="visionVistaPrevia()" [ajustar]="true" />
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================================== PALETAS GUARDADAS (panel lateral) -->
+  @if (panelGuardadas()) {
+    <div class="scrim" (click)="panelGuardadas.set(false)" aria-hidden="true"></div>
+  }
+  <aside id="panel-guardadas" class="drawer" [class.is-open]="panelGuardadas()" [attr.inert]="panelGuardadas() ? null : ''"
+    aria-labelledby="titulo-guardadas">
+    <header class="pane-head">
+      <h2 class="pane-title" id="titulo-guardadas">Paletas guardadas</h2>
+      <button type="button" class="icon-btn" (click)="panelGuardadas.set(false)" aria-label="Cerrar paletas guardadas">
+        <app-icono nombre="cerrar" />
+      </button>
+    </header>
+
+    <ul class="pane-body scroll-y registry">
+      @for (p of tema.paletas(); track p.id) {
+        <li class="entry" [class.is-active]="p.id === tema.idActiva()" [class.is-editing]="p.id === idEditando()">
+          <div class="e-top">
+            <span class="e-name">{{ p.nombre }}</span>
+            @if (p.id === tema.idActiva()) {
+              <span class="badge-active"><app-icono nombre="check" [grosor]="2.6" /> Activa</span>
+            }
+          </div>
+
+          <div class="e-bar" aria-hidden="true">
+            @for (c of muestras(p.colores); track $index) { <i [style.background]="c"></i> }
+          </div>
+
+          <div class="e-meta">
+            <span>{{ p.actualizada | date: 'dd/MM/yyyy' }}</span>
+          </div>
+
+          <div class="e-actions">
+            @if (p.id === tema.idActiva()) {
+              <button type="button" class="btn btn--sm" disabled><app-icono nombre="check" /> Aplicada</button>
+            } @else {
+              <button type="button" class="btn btn--sm btn--apply" (click)="aplicar(p)"><app-icono nombre="aplicar" /> Aplicar</button>
+            }
+            <button type="button" class="icon-btn" (click)="editar(p)" [disabled]="p.bloqueada"
+              [attr.aria-label]="'Editar ' + p.nombre" [title]="p.bloqueada ? 'Paleta predeterminada: duplícala para editarla' : 'Editar'">
+              <app-icono [nombre]="p.bloqueada ? 'candado' : 'editar'" />
+            </button>
+            <button type="button" class="icon-btn" (click)="duplicar(p)" [attr.aria-label]="'Duplicar ' + p.nombre" title="Duplicar">
+              <app-icono nombre="copiar" />
+            </button>
+            <button type="button" class="icon-btn" (click)="pedirBorrar(p)" [disabled]="p.bloqueada"
+              [attr.aria-label]="'Eliminar ' + p.nombre" [title]="p.bloqueada ? 'La paleta predeterminada no se puede eliminar' : 'Eliminar'">
+              <app-icono nombre="borrar" />
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </aside>
+</div>
+
+<!-- ============================================ VENTANAS MODALES -->
+
+<!-- Confirmar antes de borrar -->
+<app-confirmar-borrado
+  [abierto]="!!aBorrar()"
+  tipo="paleta"
+  [nombre]="aBorrar()?.nombre ?? ''"
+  [estaActiva]="aBorrar()?.id === tema.idActiva()"
+  [alternativas]="alternativas()"
+  (confirmar)="confirmarBorrado($event)"
+  (cancelar)="aBorrar.set(null)" />
+
+<!-- Comparar los cuatro tipos de visión lado a lado -->
+<app-modal [abierto]="comparacionAbierta()" [ancho]="true" titulo="Simulación de daltonismo" (cerrado)="comparacionAbierta.set(false)">
+  <div class="ev-grid">
+    @for (m of modosVision; track m.id) {
+      <figure class="ev">
+        <figcaption class="ev-name">{{ m.etiqueta }}</figcaption>
+        <app-vista-previa [colores]="tema.segunModo(borrador())" [vision]="m.id" [compacta]="true" />
+      </figure>
+    }
+  </div>
+</app-modal>
+
+<!-- Advertencias de la paleta (al pulsar el triángulo, o antes de guardar/aplicar) -->
+<app-modal [abierto]="!!revision()" [titulo]="revision()?.accion === 'ver' ? 'Revisión de colores' : 'Esta paleta tiene advertencias'"
+  [antetitulo]="revision()?.nombre ?? ''" (cerrado)="revision.set(null)">
+  <app-consejos-paleta [consejos]="consejosRevision()" [ajustes]="ajustesRevision()" />
+  <ng-container acciones>
+    @switch (revision()?.accion) {
+      @case ('guardar') {
+        <button type="button" class="btn" (click)="revision.set(null)">Revisar colores</button>
+        <button type="button" class="btn btn--primary" (click)="continuar()">Guardar de todos modos</button>
+      }
+      @case ('aplicar') {
+        <button type="button" class="btn" (click)="revision.set(null)">Cancelar</button>
+        <button type="button" class="btn btn--primary" (click)="continuar()">Aplicar de todos modos</button>
+      }
+      @default {
+        <button type="button" class="btn btn--primary" (click)="revision.set(null)">Entendido</button>
+      }
+    }
+  </ng-container>
+</app-modal>

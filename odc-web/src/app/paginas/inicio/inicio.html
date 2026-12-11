@@ -1,0 +1,35 @@
+<!-- ============================================ BARRA SUPERIOR -->
+<app-barra-superior>
+  <nav class="menu-central" aria-label="Principal">
+    <button type="button" [class.actual]="seccion() === 'inicio'" (click)="irArriba()">Inicio</button>
+    <button type="button" [class.actual]="seccion() === 'contenido'" (click)="irAContenido()">Contenido</button>
+    <a [routerLink]="enlaceAcceso()">{{ sesiones.sesion() ? 'Mi panel' : 'Ingresar' }}</a>
+  </nav>
+</app-barra-superior>
+
+<main class="page-enter">
+  <!-- ============================================ BANNER -->
+  <section class="banner" aria-labelledby="titulo-banner">
+    <div class="banner-texto">
+      <h1 class="banner-titulo" id="titulo-banner">Organización del Computador</h1>
+      <p class="banner-descripcion">{{ materia.descripcion }}</p>
+      <div class="botones">
+        <a class="btn btn--primary btn--lg" [routerLink]="sesiones.sesion() ? enlaceAcceso() : '/registro'">
+          {{ sesiones.sesion() ? 'Ir a mi panel' : 'Crear cuenta' }}
+        </a>
+        <button type="button" class="btn btn--lg" (click)="irAContenido()">Ver contenido</button>
+      </div>
+    </div>
+    <div class="banner-imagen">
+      <app-procesador-3d />
+    </div>
+  </section>
+
+  <!-- ============================================ CONTENIDO (carrusel de unidades) -->
+  <section id="contenido" class="contenido" aria-labelledby="titulo-contenido">
+    <h2 class="contenido-titulo" id="titulo-contenido">Contenido</h2>
+    <app-carrusel-unidades [unidades]="unidades" />
+  </section>
+</main>
+
+<app-pie-pagina />

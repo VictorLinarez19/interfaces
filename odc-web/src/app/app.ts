@@ -1,22 +1,29 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ThemeService } from './core/theme.service';
-import { TypographyService } from './core/typography.service';
-import { CvdFilters } from './shared/cvd-filters';
-import { ToastOutlet } from './shared/toast-outlet';
+import { Avisos } from './componentes/avisos';
+import { FiltrosDaltonismo } from './componentes/filtros-daltonismo';
+import { TemaService } from './servicios/tema.service';
+import { TipografiaService } from './servicios/tipografia.service';
 
+/**
+ * COMPONENTE RAÍZ
+ * Es la "caja" que contiene toda la aplicación:
+ * · <router-outlet> es el hueco donde se muestra la página de la ruta actual;
+ * · <app-avisos> muestra los mensajes emergentes;
+ * · <app-filtros-daltonismo> define los filtros que usa la vista previa de colores.
+ */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastOutlet, CvdFilters],
+  imports: [RouterOutlet, Avisos, FiltrosDaltonismo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-cvd-filters />
+    <app-filtros-daltonismo />
     <router-outlet />
-    <app-toasts />
+    <app-avisos />
   `,
 })
 export class App {
-  // Se instancian al arrancar para aplicar la paleta y la tipografía activas en toda la app
-  private theme = inject(ThemeService);
-  private typography = inject(TypographyService);
+  // Se crean al arrancar para pintar la página con la paleta y la tipografía guardadas.
+  private tema = inject(TemaService);
+  private tipografia = inject(TipografiaService);
 }

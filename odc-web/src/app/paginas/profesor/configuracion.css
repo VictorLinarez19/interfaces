@@ -1,0 +1,210 @@
+/* =====================================================================
+   Layout compartido de Colores y Tipografía.
+   ≥760px : formulario | vista previa. Las configuraciones guardadas se abren
+            en un panel lateral desde el botón inferior del formulario.
+   <760px : una zona a la vez con pestañas Formulario / Vista previa.
+   Estas vistas ocupan exactamente la pantalla: solo el cuerpo de cada zona se desplaza si hace falta.
+   ===================================================================== */
+:host { display: block; height: calc(100dvh - var(--topbar-h)); }
+
+.cfg {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding: clamp(12px, 2vh, 20px) var(--gutter) clamp(10px, 1.8vh, 18px);
+}
+
+/* Filas fijas: aunque las pestañas estén ocultas, las zonas siempre ocupan la fila flexible. */
+.cfg-head { grid-row: 1; }
+.tabs { grid-row: 2; }
+.zones { grid-row: 3; }
+
+.cfg-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  padding-bottom: clamp(10px, 1.6vh, 16px);
+}
+
+.cfg-title {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(var(--fs-subtitle) * 1.3, 6vw);
+  letter-spacing: -.035em;
+  line-height: 1;
+}
+
+.cfg-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.cur { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 600; font-size: 14px; }
+.mini-sw { display: flex; }
+.mini-sw i { width: 10px; height: 18px; border: 1px solid var(--line-strong); margin-left: -1px; }
+
+/* ------------------------------------------------------------ pestañas */
+.tabs { display: none; border-bottom: 1px solid var(--line); }
+.tab {
+  position: relative; flex: 1;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 10px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted);
+}
+.tab[aria-selected='true'] { color: var(--text); }
+.tab[aria-selected='true']::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--accent); }
+
+/* ------------------------------------------------------------ zonas */
+.zones {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  border: 1px solid var(--line);
+}
+
+.pane {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+}
+.pane:first-child { border-left: 0; }
+.pane--form { background: color-mix(in srgb, var(--surface) 38%, transparent); }
+
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.pane-title { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: -.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane-head .tag app-icono { width: 11px; height: 11px; }
+
+.pane-body { min-height: 0; flex: 1; padding: 14px 16px 16px; overflow-x: hidden; }
+.pane-foot { padding: 12px 16px; border-top: 1px solid var(--line); }
+.saved-btn { justify-content: flex-start; }
+.head-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.saved-mini { display: none; gap: 6px; padding-inline: 8px; }
+.saved-btn .count, .saved-mini .count {
+  margin-left: auto; min-width: 22px; height: 20px; padding: 0 6px;
+  display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 700;
+}
+
+/* ------------------------------------------------------------ panel de guardadas */
+.drawer {
+  position: fixed; top: var(--topbar-h); right: 0; bottom: 0; z-index: 25;
+  width: min(400px, 100vw);
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: -30px 0 60px -30px rgb(0 0 0 / .55);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform .32s var(--ease), visibility 0s linear .32s;
+}
+.drawer.is-open { transform: none; visibility: visible; transition: transform .32s var(--ease); }
+.scrim {
+  position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 24;
+  background: rgb(0 0 0 / .35);
+  animation: scrim-in .25s ease both;
+}
+@keyframes scrim-in { from { opacity: 0; } }
+
+/* ------------------------------------------------------------ formulario */
+.form { display: grid; gap: 14px; }
+
+.edit-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 10px; border: 1px dashed var(--accent); background: var(--accent-soft); font-size: 12.5px;
+}
+
+.check { position: relative; display: inline-flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; width: fit-content; }
+.check input { position: absolute; opacity: 0; }
+.check .box { display: grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--line-strong); color: transparent; transition: .2s; }
+.check .box app-icono { width: 12px; height: 12px; }
+.check input:checked + .box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.check input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.actions { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 8px; }
+.actions .btn { min-width: 0; }
+.sub-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+.link-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.link-btn app-icono { width: 13px; height: 13px; }
+.link-btn:hover:not(:disabled) { color: var(--accent); }
+.link-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ------------------------------------------------------------ registro */
+.registry { display: grid; align-content: start; gap: 0; padding: 0; }
+
+.entry {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color .25s;
+}
+.entry:hover { background: color-mix(in srgb, var(--surface) 50%, transparent); }
+.entry.is-active { background: var(--accent-soft); }
+.entry.is-active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+.entry.is-editing { outline: 1px dashed var(--accent); outline-offset: -4px; }
+
+.e-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px; min-width: 0; }
+.e-name { font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; color: var(--muted); }
+.e-actions { display: flex; gap: 6px; align-items: center; }
+.e-actions .btn { margin-right: auto; }
+.btn--apply:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* ------------------------------------------------------------ responsive */
+@media (max-width: 1000px) {
+  .zones { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr); }
+}
+
+/* Una zona a la vez con pestañas: pantallas estrechas y también muy bajas (celular en horizontal). */
+@media (max-width: 759px), (max-height: 500px) {
+  .tabs { display: flex; }
+  .zones { grid-template-columns: minmax(0, 1fr); }
+  .pane { display: none; grid-column: 1; grid-row: 1; border-left: 0; }
+  .cfg[data-zona='formulario'] .pane--form,
+  .cfg[data-zona='vista'] .pane--preview { display: flex; }
+}
+
+@media (max-width: 759px) {
+  .cfg-title { font-size: 26px; }
+  .tab { height: 36px; }
+  /* Los botones siguen lado a lado para no gastar una fila más. */
+  .actions .btn { padding-inline: 10px; font-size: 11.5px; letter-spacing: .06em; }
+}
+
+@media (max-width: 400px) {
+  .actions .btn app-icono { display: none; }
+}
+
+/* Pantallas bajas: se reduce todo lo que rodea al formulario para que quepa sin desplazamiento. */
+@media (max-height: 700px) {
+  .cfg { padding-top: 10px; padding-bottom: 10px; }
+  .cfg-head { padding-bottom: 8px; }
+  .cfg-title { font-size: min(28px, 6vw); }
+  .pane-head { min-height: 40px; padding: 0 14px; }
+  .pane-body { padding: 10px 14px 12px; }
+  .pane-foot { padding: 8px 14px; }
+  /* El acceso a las guardadas pasa a la cabecera del formulario. */
+  .pane--form .pane-foot { display: none; }
+  .saved-mini { display: inline-flex; }
+  .form { gap: 9px; }
+  .form .field { gap: 4px; }
+  .form .input { height: 34px; }
+  .actions .btn { height: 38px; }
+}
+
+/* Celular en horizontal: ni comprimiendo cabe; el formulario se desplaza dentro de su zona. */
+@media (max-height: 500px) {
+  .cfg-head { padding-bottom: 6px; }
+  .cfg-title { font-size: 22px; }
+  .tab { height: 32px; }
+}
