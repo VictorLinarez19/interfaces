@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Alternativa, ConfirmarBorrado } from '../../../componentes/confirmar-borrado';
 import { Icono } from '../../../componentes/icono';
+import { Modal } from '../../../componentes/modal';
 import { FuentesVistaPrevia, VistaPrevia } from '../../../componentes/vista-previa';
 import { ConfigTipografia, OpcionFuente, TamanosTexto } from '../../../datos/modelos';
 import { AvisosService } from '../../../servicios/avisos.service';
@@ -20,7 +21,7 @@ type CampoTamano = keyof TamanosTexto;
  */
 @Component({
   selector: 'app-tipografia',
-  imports: [Icono, ConfirmarBorrado, DatePipe, VistaPrevia],
+  imports: [Icono, ConfirmarBorrado, DatePipe, VistaPrevia, Modal],
   host: { '(document:keydown.escape)': 'panelGuardadas.set(false)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tipografia.html',
@@ -97,6 +98,9 @@ export class Tipografia {
       (!!this.editando() && this.nombre().trim() !== this.editando()!.nombre)
     );
   });
+
+  /** Ya está guardada y no se ha tocado nada desde entonces: no hay nada que guardar. */
+  protected sinCambiosPorGuardar = computed(() => !!this.editando() && !this.hayCambios());
 
   /** Configuraciones que se pueden aplicar en lugar de la que se va a borrar. */
   protected alternativas = computed<Alternativa[]>(() => {
@@ -205,7 +209,11 @@ export class Tipografia {
     this.panelGuardadas.set(false);
   }
 
+  /** Abre la confirmación de «Deshacer cambios». */
+  protected confirmandoDeshacer = signal(false);
+
   protected deshacerCambios(): void {
+    this.confirmandoDeshacer.set(false);
     const base = this.editando() ?? this.tipografia.activa();
     this.cargarFormulario({ ...base, nombre: this.nombre() });
   }
@@ -227,6 +235,7 @@ export class Tipografia {
   }
 
   protected guardar(): void {
+    if (this.sinCambiosPorGuardar()) return;
     this.enviado.set(true);
     const nombreValido = this.validarNombre();
     if (!nombreValido || this.hayErroresTamano()) {

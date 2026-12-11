@@ -208,3 +208,6 @@
   .cfg-title { font-size: 22px; }
   .tab { height: 32px; }
 }
+
+/* ------------------------------------------------------------ confirmación de deshacer */
+.confirmar-texto { font-size: 14px; color: var(--muted); }

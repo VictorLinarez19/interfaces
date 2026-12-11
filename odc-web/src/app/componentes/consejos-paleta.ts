@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ROLES_COLOR } from '../datos/modelos';
-import { AjusteNocturno } from '../servicios/tema.service';
-import { Consejo, TemaConsejo } from '../utilidades/consejos-color';
+import { Consejo, Sugerencia, TemaConsejo } from '../utilidades/consejos-color';
 import { Icono } from './icono';
 
 /** Las advertencias se agrupan en estas secciones. */
@@ -13,8 +12,8 @@ const SECCIONES: { tema: TemaConsejo; titulo: string }[] = [
 
 /**
  * LISTA DE CONSEJOS DE UNA PALETA
- * Muestra las advertencias que calcula utilidades/consejos-color.ts y,
- * en modo noche, los cambios automáticos que se le hicieron a cada color.
+ * Muestra las advertencias que calcula utilidades/consejos-color.ts.
+ * En las de daltonismo propone un color parecido que sí se distingue, con un botón para usarlo.
  */
 @Component({
   selector: 'app-consejos-paleta',
@@ -53,6 +52,17 @@ const SECCIONES: { tema: TemaConsejo; titulo: string }[] = [
                     <small class="etiqueta-sim">{{ c.simulado.etiqueta }}</small>
                   }
                 </div>
+                @if (sugerencias()[c.id]; as s) {
+                  <div class="sugerencia">
+                    <span class="sug-texto">Sugerencia · {{ nombreRol[s.rol] }}</span>
+                    <span class="muestras"><i [style.background]="s.antes" [title]="s.antes"></i></span>
+                    <code>{{ s.antes }}</code>
+                    <app-icono nombre="flecha" class="hacia" />
+                    <span class="muestras"><i [style.background]="s.despues" [title]="s.despues"></i></span>
+                    <code>{{ s.despues }}</code>
+                    <button type="button" class="btn btn--sm usar" (click)="usar.emit(s)">Usar</button>
+                  </div>
+                }
               </div>
             </li>
           }
@@ -60,28 +70,6 @@ const SECCIONES: { tema: TemaConsejo; titulo: string }[] = [
       </section>
     }
 
-    @if (ajustes().length) {
-      <section class="grupo">
-        <h3 class="grupo-titulo">Ajustes del modo oscuro</h3>
-        <ul class="lista">
-          @for (a of ajustes(); track a.rol) {
-            <li class="item">
-              <span class="nivel" aria-hidden="true"><app-icono nombre="luna" /></span>
-              <div class="cuerpo">
-                <strong>{{ nombreRol[a.rol] }} <span class="motivo">· {{ a.motivo }}</span></strong>
-                <div class="fila-muestras">
-                  <span class="muestras"><i [style.background]="a.antes" [title]="a.antes"></i></span>
-                  <code>{{ a.antes }}</code>
-                  <app-icono nombre="flecha" class="hacia" />
-                  <span class="muestras"><i [style.background]="a.despues" [title]="a.despues"></i></span>
-                  <code>{{ a.despues }}</code>
-                </div>
-              </div>
-            </li>
-          }
-        </ul>
-      </section>
-    }
   `,
   styles: `
     :host { display: grid; gap: 16px; }
@@ -114,14 +102,21 @@ const SECCIONES: { tema: TemaConsejo; titulo: string }[] = [
     .muestras { display: flex; }
     .muestras i { width: 26px; height: 20px; border: 1px solid var(--line-strong); margin-left: -1px; }
     .hacia { width: 13px; height: 13px; color: var(--muted); }
-    .motivo { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+    .sugerencia {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--line-strong);
+    }
+    .sug-texto { font-size: 12px; font-weight: 600; color: var(--text); }
+    .usar { margin-left: auto; height: 28px; }
     .etiqueta-sim { font-size: 11.5px; color: var(--muted); }
     code { font-family: var(--font-mono); font-size: 11px; color: var(--muted); text-transform: uppercase; }
   `,
 })
 export class ConsejosPaleta {
   readonly consejos = input<Consejo[]>([]);
-  readonly ajustes = input<AjusteNocturno[]>([]);
+  /** Color sugerido para cada consejo de daltonismo (por id). */
+  readonly sugerencias = input<Record<string, Sugerencia | null>>({});
+  readonly usar = output<Sugerencia>();
 
   protected nombreRol = Object.fromEntries(ROLES_COLOR.map(r => [r.clave, r.etiqueta])) as Record<string, string>;
   protected graves = computed(() => this.consejos().filter(c => c.nivel === 'grave').length);
