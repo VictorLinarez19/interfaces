@@ -28,7 +28,6 @@ import { PiePagina } from '../../componentes/pie-pagina';
       <div class="tarjeta">
         <ng-content />
       </div>
-      <p class="nota">Demostración académica: los datos se guardan solo en este navegador. No uses contraseñas reales.</p>
     </main>
 
     <app-pie-pagina />
@@ -46,7 +45,6 @@ import { PiePagina } from '../../componentes/pie-pagina';
       background: var(--surface);
       border: 1px solid var(--line);
     }
-    .nota { max-width: 460px; text-align: center; font-size: 12.5px; color: var(--muted); }
   `,
 })
 export class MarcoAcceso {}
