@@ -1,19 +1,29 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { VISION_MODES, VisionMode, normalizeHex } from '../../../core/color';
+import { Advice, analyzePalette } from '../../../core/color-advice';
 import { COLOR_ROLES, ColorRole, Palette, PaletteColors } from '../../../core/models';
-import { ThemeService } from '../../../core/theme.service';
+import { ThemeService, nightAdjust } from '../../../core/theme.service';
 import { ToastService } from '../../../core/toast.service';
 import { Alternative, ConfirmDelete } from '../../../shared/confirm-delete';
 import { Icon } from '../../../shared/icon';
 import { LandingPreview } from '../../../shared/landing-preview';
 import { Modal } from '../../../shared/modal';
+import { PaletteAdvice } from '../../../shared/palette-advice';
 
 type Pane = 'form' | 'preview';
 
+/** Qué paleta se está revisando en el diálogo de advertencias y qué acción espera confirmación. */
+interface AdviceReview {
+  name: string;
+  colors: PaletteColors;
+  action: 'info' | 'save' | 'apply';
+  palette?: Palette;
+}
+
 @Component({
   selector: 'app-colors',
-  imports: [LandingPreview, Icon, Modal, ConfirmDelete, DatePipe],
+  imports: [LandingPreview, Icon, Modal, ConfirmDelete, DatePipe, PaletteAdvice],
   host: { '(document:keydown.escape)': 'drawer.set(false)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './colors.html',
@@ -41,6 +51,7 @@ export class Colors implements OnDestroy {
   protected previewVision = signal<VisionMode>('normal');
   protected evidenceOpen = signal(false);
   protected deleteTarget = signal<Palette | null>(null);
+  protected review = signal<AdviceReview | null>(null);
 
   // ------------------------------------------------------------- derivados
   protected editing = computed(() => this.theme.palettes().find(p => p.id === this.editingId()) ?? null);
@@ -53,6 +64,36 @@ export class Colors implements OnDestroy {
     return out;
   });
   protected hasHexErrors = computed(() => Object.keys(this.hexErrors()).length > 0);
+
+  /** Advertencias de armonía, daltonismo y contraste del borrador, en vivo. */
+  protected advice = computed<Advice[]>(() => (this.hasHexErrors() ? [] : analyzePalette(this.draft())));
+  protected adviceDanger = computed(() => this.advice().some(a => a.level === 'danger'));
+  protected warnedRoles = computed(() => new Set(this.advice().flatMap(a => a.roles)));
+  protected roleWarning(role: ColorRole): string {
+    return this.advice().filter(a => a.roles.includes(role)).map(a => a.title).join(' · ');
+  }
+
+  /** Contenido del diálogo de advertencias. */
+  protected reviewAdvice = computed(() => {
+    const r = this.review();
+    return r ? analyzePalette(r.colors) : [];
+  });
+  protected reviewNotes = computed(() => {
+    const r = this.review();
+    return r && this.theme.night() ? nightAdjust(r.colors).notes : [];
+  });
+
+  protected openAdvice(): void {
+    this.review.set({ name: this.name().trim() || 'Paleta sin nombre', colors: { ...this.draft() }, action: 'info' });
+  }
+
+  /** Confirmación desde el diálogo: continúa con la acción que estaba pendiente. */
+  protected proceed(): void {
+    const r = this.review();
+    this.review.set(null);
+    if (r?.action === 'save') this.save(true);
+    if (r?.action === 'apply' && r.palette) this.apply(r.palette, true);
+  }
 
   protected trialOn = computed(() => this.theme.trial() !== null);
 
@@ -166,12 +207,17 @@ export class Colors implements OnDestroy {
     return !err;
   }
 
-  protected save(): void {
+  protected save(force = false): void {
     this.submitted.set(true);
     const nameOk = this.validateName();
     if (!nameOk || this.hasHexErrors()) {
       this.pane.set('form');
       this.toast.error('Revisa el formulario', nameOk ? 'Hay colores con formato inválido.' : this.nameError()!);
+      return;
+    }
+    // Teoría del color y daltonismo: se avisa antes de guardar, la persona decide.
+    if (!force && this.advice().length) {
+      this.review.set({ name: this.name().trim(), colors: { ...this.draft() }, action: 'save' });
       return;
     }
     const editing = this.editing();
@@ -193,7 +239,11 @@ export class Colors implements OnDestroy {
 
   // ------------------------------------------------------------- registro
   /** Aplica una paleta guardada: pasa a ser la activa y el formulario vuelve a partir de ella. */
-  protected apply(p: Palette): void {
+  protected apply(p: Palette, force = false): void {
+    if (!force && analyzePalette(p.colors).length) {
+      this.review.set({ name: p.name, colors: { ...p.colors }, action: 'apply', palette: p });
+      return;
+    }
     this.theme.apply(p.id);
     this.editingId.set(null);
     this.loadForm('', p.colors);

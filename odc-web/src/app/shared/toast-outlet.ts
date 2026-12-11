@@ -1,16 +1,22 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, inject } from '@angular/core';
 import { ToastService } from '../core/toast.service';
+import { CheckAnim, loadLottie } from './check-anim';
 import { Icon } from './icon';
 
 @Component({
   selector: 'app-toasts',
-  imports: [Icon],
+  imports: [Icon, CheckAnim],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack" role="status" aria-live="polite">
       @for (t of toasts.toasts(); track t.id) {
         <div class="toast" [class]="'toast toast--' + t.tone">
-          <span class="ico"><app-icon [name]="t.tone === 'error' ? 'alert' : t.tone === 'ok' ? 'check' : 'eye'" [stroke]="2" /></span>
+          @if (t.tone === 'ok') {
+            <!-- Confirmación: animación con el color de fondo de la paleta activa -->
+            <span class="ico ico--anim"><app-check-anim /></span>
+          } @else {
+            <span class="ico"><app-icon [name]="t.tone === 'error' ? 'alert' : 'eye'" [stroke]="2" /></span>
+          }
           <div class="body">
             <strong>{{ t.title }}</strong>
             @if (t.detail) { <span>{{ t.detail }}</span> }
@@ -23,9 +29,10 @@ import { Icon } from './icon';
     </div>
   `,
   styles: `
+    /* Centrado en la pantalla para que el aviso no pase desapercibido. */
     .stack {
-      position: fixed; z-index: 100; right: 16px; bottom: 16px;
-      display: grid; gap: 8px; width: min(380px, calc(100vw - 32px)); pointer-events: none;
+      position: fixed; z-index: 100; left: 50%; top: 50%; translate: -50% -50%;
+      display: grid; gap: 8px; width: min(400px, calc(100vw - 32px)); pointer-events: none;
     }
     .toast {
       pointer-events: auto;
@@ -41,15 +48,24 @@ import { Icon } from './icon';
       background: var(--accent); color: var(--on-accent);
     }
     .ico app-icon { width: 13px; height: 13px; }
+    /* El lienzo de la animación (1000×1000) deja mucho margen alrededor del círculo:
+       se amplía y se recorta para que el círculo ocupe casi todo el recuadro. */
+    .ico--anim { position: relative; width: 38px; height: 38px; overflow: hidden; }
+    .ico--anim app-check-anim { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; translate: -50% -50%; }
     .body { display: grid; gap: 2px; font-size: 13px; line-height: 1.4; }
     .body strong { font-family: var(--font-display); font-weight: 600; font-size: 14px; }
     .body span { color: var(--muted); }
     .close { color: var(--muted); width: 22px; height: 22px; display: grid; place-items: center; }
     .close:hover { color: var(--text); }
     .close app-icon { width: 13px; height: 13px; }
-    @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
+    @keyframes toast-in { from { opacity: 0; transform: scale(.94); } }
   `,
 })
 export class ToastOutlet {
   protected toasts = inject(ToastService);
+
+  constructor() {
+    // Precarga el reproductor para que el primer aviso de confirmación se anime sin retraso.
+    afterNextRender(() => setTimeout(loadLottie, 1500));
+  }
 }

@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { ContrastKind, bestInk, contrastRatio, fixContrast, hexToHsl, hslToHex, luminance, passes } from './color';
-import { Palette, PaletteColors } from './models';
+import { ContrastKind, bestInk, contrastRatio, fixContrast, hexToHsl, hslToHex, luminance, mixHex, passes } from './color';
+import { ColorRole, Palette, PaletteColors } from './models';
 import { StorageService, nowIso, uid } from './storage.service';
 
 const PALETTES_KEY = 'palettes';
@@ -49,6 +49,84 @@ export function dayVariant(c: PaletteColors): PaletteColors {
   const accent = fixContrast(c.accent, [bg, surface], 3) ?? c.accent;
   const muted = fixContrast(hslToHex([h, sat, 0.42]), [bg, surface], 4.5) ?? text;
   return { bg, surface, text, accent, muted };
+}
+
+/* ---------------------------------------------------------------------
+   Modo oscuro (guía de PaletaColor Pro / Material Design):
+   · nunca negro puro: el fondo base no baja de #121212;
+   · elevación con luminosidad: la superficie es el fondo + 5–9 % de blanco;
+   · texto principal ≈ 87 %: contraste máximo ~15.8:1, sin el halo del 21:1;
+   · acentos muy saturados se desaturan un 10–20 % y se aclaran si hace falta;
+   · todo sigue cumpliendo WCAG AA (4.5:1 texto, 3:1 componentes).
+   --------------------------------------------------------------------- */
+const DARK_BG_MIN_L = 0.071; // luminosidad HSL de #121212
+const DARK_BG_MAX_L = 0.22;
+const DARK_TEXT_MAX_RATIO = 15.8;
+
+export interface NightNote { role: ColorRole; from: string; to: string; reason: string }
+
+/** Versión nocturna de una paleta y la lista de ajustes que se le aplicaron. */
+export function nightAdjust(c: PaletteColors): { colors: PaletteColors; notes: NightNote[] } {
+  const notes: NightNote[] = [];
+  const note = (role: ColorRole, to: string, reason: string) => {
+    if (to.toLowerCase() !== c[role].toLowerCase()) notes.push({ role, from: c[role], to, reason });
+    return to;
+  };
+
+  // Fondo: oscuro, pero nunca negro puro; si la paleta es clara se oscurece conservando el tono.
+  const [bh, bs, bl] = hexToHsl(c.bg);
+  let bg = c.bg;
+  let bgReason = '';
+  if (bl > 0.5) { bg = hslToHex([bh, Math.min(bs, 0.35), 0.1]); bgReason = 'Paleta clara: se oscurece.'; }
+  else if (bl < DARK_BG_MIN_L) { bg = hslToHex([bh, bs, DARK_BG_MIN_L]); bgReason = 'Sin negro puro (mín. #121212).'; }
+  else if (bl > DARK_BG_MAX_L) { bg = hslToHex([bh, bs, DARK_BG_MAX_L]); bgReason = 'Demasiado claro: se oscurece.'; }
+  if (bs > 0.6 && hexToHsl(bg)[2] <= DARK_BG_MAX_L) { bg = hslToHex([bh, 0.45, hexToHsl(bg)[2]]); bgReason ||= 'Muy saturado: se apaga.'; }
+  bg = note('bg', bg, bgReason);
+
+  // Superficie: elevación por luminosidad (más clara que el fondo, sin pasarse).
+  const [, , sl] = hexToHsl(c.surface);
+  const bgL = hexToHsl(bg)[2];
+  const surface = sl > bgL + 0.015 && sl < bgL + 0.2
+    ? note('surface', c.surface, '')
+    : note('surface', mixHex(bg, '#ffffff', 0.07), 'Más clara que el fondo (elevación).');
+
+  // Texto principal: claro, legible y sin el contraste excesivo del blanco puro.
+  let text = c.text;
+  let textReason = '';
+  if (luminance(text) < luminance(bg)) {
+    const [th, ts] = hexToHsl(text);
+    text = hslToHex([th, Math.min(ts, 0.25), 0.9]);
+    textReason = 'Texto oscuro: se aclara.';
+  }
+  if (contrastRatio(text, bg) > DARK_TEXT_MAX_RATIO) {
+    let t = 0;
+    while (t < 0.5 && contrastRatio(mixHex(text, bg, t), bg) > DARK_TEXT_MAX_RATIO) t += 0.01;
+    text = mixHex(text, bg, t);
+    textReason ||= 'Suavizado al 87 % (sin halo).';
+  }
+  text = note('text', fixContrast(text, [bg, surface], 4.5) ?? text, textReason || 'Contraste mínimo 4.5:1.');
+
+  // Acento: los colores muy saturados «queman» sobre fondos oscuros.
+  const [ah, as, al] = hexToHsl(c.accent);
+  let accent = as > 0.8 ? hslToHex([ah, as * 0.9, al]) : c.accent;
+  accent = fixContrast(accent, [bg, surface], 3) ?? accent;
+  accent = note('accent', accent, as > 0.8
+    ? '−10 % de saturación.'
+    : 'Aclarado (mín. 3:1).');
+
+  // Texto secundario (≈ 60 %): legible sobre fondo y superficie.
+  let muted = c.muted;
+  if (luminance(muted) < luminance(bg)) {
+    const [mh, ms] = hexToHsl(muted);
+    muted = hslToHex([mh, Math.min(ms, 0.2), 0.68]);
+  }
+  muted = note('muted', fixContrast(muted, [bg, surface], 4.5) ?? muted, 'Contraste mínimo 4.5:1.');
+
+  return { colors: { bg, surface, text, accent, muted }, notes };
+}
+
+export function nightVariant(c: PaletteColors): PaletteColors {
+  return nightAdjust(c).colors;
 }
 
 export interface ContrastCheck {
@@ -111,8 +189,11 @@ export class ThemeService {
   readonly active = computed(
     () => this.palettes().find(p => p.id === this.activeId()) ?? this.palettes()[0],
   );
-  /** Modo nocturno: la paleta tal cual. Desactivado: su versión clara. */
-  readonly night = signal<boolean>(this.storage.read(NIGHT_KEY, true));
+  /** Modo nocturno: versión oscura ajustada a la guía. Desactivado: versión clara.
+   *  Sin preferencia guardada se respeta la del sistema (prefers-color-scheme). */
+  readonly night = signal<boolean>(
+    this.storage.read(NIGHT_KEY, typeof matchMedia === 'function' ? !matchMedia('(prefers-color-scheme: light)').matches : true),
+  );
   readonly effective = computed(() => this.forMode(this.active().colors));
   /** Lo que se ve en pantalla: la prueba temporal (si la hay) o la paleta activa, según el modo. */
   readonly applied = computed(() => this.forMode(this.trial() ?? this.active().colors));
@@ -124,13 +205,15 @@ export class ThemeService {
       const vars = themeVars(this.applied());
       const root = document.documentElement.style;
       for (const [k, v] of Object.entries(vars)) root.setProperty(k, v);
+      // Modo oscuro: las imágenes bajan un 10 % de brillo para no deslumbrar.
+      root.setProperty('--img-brightness', this.night() ? '.9' : '1');
       root.setProperty('color-scheme', luminance(vars['--bg']) < 0.4 ? 'dark' : 'light');
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', vars['--bg']);
     });
 
     effect(() => {
       // Solo la configuración guardada se recuerda al recargar (no la prueba temporal)
-      this.storage.write(BOOT_VARS_KEY, themeVars(this.effective()));
+      this.storage.write(BOOT_VARS_KEY, { ...themeVars(this.effective()), '--img-brightness': this.night() ? '.9' : '1' });
     });
   }
 
@@ -146,9 +229,9 @@ export class ThemeService {
     this.storage.write(PALETTES_KEY, list);
   }
 
-  /** Colores tal como se ven en el modo actual (nocturno: tal cual; diurno: versión clara). */
+  /** Colores tal como se ven en el modo actual (nocturno: versión oscura de la guía; diurno: versión clara). */
   forMode(c: PaletteColors): PaletteColors {
-    return this.night() ? c : dayVariant(c);
+    return this.night() ? nightVariant(c) : dayVariant(c);
   }
 
   toggleNight(): void {

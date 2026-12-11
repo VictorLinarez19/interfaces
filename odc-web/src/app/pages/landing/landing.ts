@@ -6,10 +6,11 @@ import { CpuStack } from '../../shared/cpu-stack';
 import { Footer } from '../../shared/footer';
 import { NavIndicator } from '../../shared/nav-indicator';
 import { Topbar } from '../../shared/topbar';
+import { UnitDeck } from '../../shared/unit-deck';
 
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, Topbar, CpuStack, Footer, NavIndicator],
+  imports: [RouterLink, Topbar, CpuStack, Footer, NavIndicator, UnitDeck],
   host: { '(window:scroll)': 'onScroll()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing.html',

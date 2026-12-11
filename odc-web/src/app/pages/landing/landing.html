@@ -10,7 +10,7 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
       <h1 class="hero-title" id="hero-title">Organización del Computador</h1>
-      <p class="hero-sub">{{ course.university }} · {{ course.career }}</p>
+      <p class="hero-sub">{{ course.description }}</p>
       <div class="cta">
         <a class="btn btn--primary btn--lg" [routerLink]="auth.session() ? accessLink() : '/register'">
           {{ auth.session() ? 'Ir a mi panel' : 'Crear cuenta' }}
@@ -25,18 +25,7 @@
 
   <section id="contenido" class="content" aria-labelledby="content-title">
     <h2 class="content-title" id="content-title">Contenido</h2>
-    <ol class="cards">
-      @for (u of units; track u.n) {
-        <li class="card">
-          <img [src]="u.img" [alt]="u.title" loading="lazy" width="800" height="500" />
-          <div class="card-body">
-            <span class="card-n">Unidad {{ u.roman }}</span>
-            <h3 class="card-title">{{ u.title }}</h3>
-            <p class="card-text">{{ u.summary }}</p>
-          </div>
-        </li>
-      }
-    </ol>
+    <app-unit-deck [units]="units" />
   </section>
 </main>
 
