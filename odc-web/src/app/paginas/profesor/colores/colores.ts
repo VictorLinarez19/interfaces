@@ -7,9 +7,11 @@ import { Modal } from '../../../componentes/modal';
 import { VistaPrevia } from '../../../componentes/vista-previa';
 import { ColoresPaleta, Paleta, ROLES_COLOR, RolColor } from '../../../datos/modelos';
 import { AvisosService } from '../../../servicios/avisos.service';
-import { TemaService, ajustarNocturno } from '../../../servicios/tema.service';
+import { TemaService } from '../../../servicios/tema.service';
 import { MODOS_VISION, ModoVision, normalizarHex } from '../../../utilidades/color';
-import { Consejo, analizarPaleta } from '../../../utilidades/consejos-color';
+import {
+  Consejo, PaletaSugerida, Sugerencia, analizarPaleta, sugerirColor, sugerirPaleta,
+} from '../../../utilidades/consejos-color';
 
 /** En celular se ve una sola zona a la vez: el formulario o la vista previa. */
 type Zona = 'formulario' | 'vista';
@@ -20,7 +22,12 @@ interface Revision {
   colores: ColoresPaleta;
   accion: 'ver' | 'guardar' | 'aplicar';
   paleta?: Paleta;
+  /** Al aplicar una paleta guardada solo se revisa el daltonismo. */
+  soloVision?: boolean;
 }
+
+/** Al aplicar una paleta guardada solo interesan los problemas de daltonismo. */
+const deDaltonismo = (c: ColoresPaleta) => analizarPaleta(c).filter(x => x.tema === 'vision');
 
 /**
  * PÁGINA COLORES (profesor)
@@ -92,12 +99,28 @@ export class Colores implements OnDestroy {
   /** Contenido de la ventana de advertencias. */
   protected consejosRevision = computed(() => {
     const r = this.revision();
-    return r ? analizarPaleta(r.colores) : [];
+    if (!r) return [];
+    return r.soloVision ? deDaltonismo(r.colores) : analizarPaleta(r.colores);
   });
-  protected ajustesRevision = computed(() => {
+  /** Para cada problema de daltonismo, el color más parecido que sí se distingue. */
+  protected sugerenciasRevision = computed(() => {
     const r = this.revision();
-    return r && this.tema.nocturno() ? ajustarNocturno(r.colores).ajustes : [];
+    const mapa: Record<string, Sugerencia | null> = {};
+    if (r) for (const c of this.consejosRevision()) if (c.tema === 'vision') mapa[c.id] = sugerirColor(r.colores, c);
+    return mapa;
   });
+
+  /**
+   * Paleta completa sugerida para la ventana de advertencias: parecida a la del usuario
+   * y sin ninguna advertencia. Se calcula un instante después de abrir la ventana
+   * (tarda unas décimas de segundo) para que la ventana aparezca sin esperar.
+   */
+  protected paletaSugerida = signal<PaletaSugerida | null | 'buscando'>(null);
+  protected sugerida = computed(() => {
+    const p = this.paletaSugerida();
+    return p && p !== 'buscando' ? p : null;
+  });
+  protected nombreRol = Object.fromEntries(ROLES_COLOR.map(r => [r.clave, r.etiqueta])) as Record<RolColor, string>;
 
   protected enPrueba = computed(() => this.tema.prueba() !== null);
 
@@ -107,6 +130,9 @@ export class Colores implements OnDestroy {
     const b = this.borrador();
     return ROLES_COLOR.some(r => b[r.clave] !== base[r.clave]) || (!!this.editando() && this.nombre().trim() !== this.editando()!.nombre);
   });
+
+  /** Ya está guardada y no se ha tocado nada desde entonces: no hay nada que guardar. */
+  protected sinCambiosPorGuardar = computed(() => !!this.editando() && !this.hayCambios());
 
   /** Paletas que se pueden aplicar en lugar de la que se va a borrar. */
   protected alternativas = computed<Alternativa[]>(() => {
@@ -118,6 +144,17 @@ export class Colores implements OnDestroy {
   });
 
   constructor() {
+    effect(onCleanup => {
+      const r = this.revision();
+      if (!r || r.soloVision || !this.consejosRevision().length) {
+        this.paletaSugerida.set(null);
+        return;
+      }
+      this.paletaSugerida.set('buscando');
+      const temporizador = setTimeout(() => this.paletaSugerida.set(sugerirPaleta(r.colores)), 60);
+      onCleanup(() => clearTimeout(temporizador));
+    });
+
     // Mientras "Previsualizar" está activo, la página entera sigue al borrador en tiempo real.
     effect(() => {
       const b = this.borrador();
@@ -180,6 +217,41 @@ export class Colores implements OnDestroy {
     this.revision.set({ nombre: this.nombre().trim() || 'Paleta sin nombre', colores: { ...this.borrador() }, accion: 'ver' });
   }
 
+  /**
+   * «Usar» una sugerencia: el color pasa al formulario y la lista se vuelve a revisar.
+   * Si venía de aplicar una paleta guardada, esa paleta se abre en el formulario
+   * (o una copia, si es la predeterminada) y al guardarla se aplica.
+   */
+  protected usarSugerencia(s: Sugerencia): void {
+    const r = this.revision();
+    if (!r) return;
+    if (r.accion === 'aplicar' && r.paleta) {
+      const p = r.paleta;
+      if (p.bloqueada) {
+        let nombre = `${p.nombre} accesible`;
+        for (let i = 2; this.tema.nombreUsado(nombre); i++) nombre = `${p.nombre} accesible ${i}`;
+        this.idEditando.set(null);
+        this.cargarFormulario(nombre, p.colores);
+      } else {
+        this.editar(p);
+      }
+      this.aplicarAlGuardar.set(true);
+      this.panelGuardadas.set(false);
+    }
+    this.elegirColor(s.rol, s.despues);
+    this.revision.set({ ...r, nombre: this.nombre().trim() || r.nombre, colores: { ...this.borrador() },
+      accion: r.accion === 'ver' ? 'ver' : 'guardar', paleta: undefined });
+  }
+
+  /** «Usar paleta sugerida»: los cinco colores pasan al formulario y la lista se vuelve a revisar. */
+  protected usarPaletaSugerida(p: PaletaSugerida): void {
+    const r = this.revision();
+    this.borrador.set({ ...p.colores });
+    this.textoHex.set({ ...p.colores });
+    if (r) this.revision.set({ ...r, colores: { ...p.colores } });
+  }
+
+
   /** "Guardar / Aplicar de todos modos": continúa con la acción que estaba esperando. */
   protected continuar(): void {
     const r = this.revision();
@@ -212,7 +284,11 @@ export class Colores implements OnDestroy {
     this.panelGuardadas.set(false);
   }
 
+  /** Abre la confirmación de «Deshacer cambios». */
+  protected confirmandoDeshacer = signal(false);
+
   protected deshacerCambios(): void {
+    this.confirmandoDeshacer.set(false);
     const base = this.editando()?.colores ?? this.tema.activa().colores;
     this.borrador.set({ ...base });
     this.textoHex.set({ ...base });
@@ -236,6 +312,7 @@ export class Colores implements OnDestroy {
 
   /** Guarda la paleta. Si tiene advertencias, primero las muestra (salvo que `forzar` sea true). */
   protected guardar(forzar = false): void {
+    if (this.sinCambiosPorGuardar()) return;
     this.enviado.set(true);
     const nombreValido = this.validarNombre();
     if (!nombreValido || this.hayErroresHex()) {
@@ -269,8 +346,8 @@ export class Colores implements OnDestroy {
 
   /** Aplica una paleta guardada: pasa a ser la de toda la página y el formulario se reinicia con ella. */
   protected aplicar(p: Paleta, forzar = false): void {
-    if (!forzar && analizarPaleta(p.colores).length) {
-      this.revision.set({ nombre: p.nombre, colores: { ...p.colores }, accion: 'aplicar', paleta: p });
+    if (!forzar && deDaltonismo(p.colores).length) {
+      this.revision.set({ nombre: p.nombre, colores: { ...p.colores }, accion: 'aplicar', paleta: p, soloVision: true });
       return;
     }
     this.tema.aplicar(p.id);

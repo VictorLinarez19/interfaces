@@ -86,7 +86,7 @@
               <span class="box" aria-hidden="true"><app-icono nombre="check" [grosor]="3" /></span>
               Aplicar al guardar
             </label>
-            <button type="button" class="link-btn" (click)="deshacerCambios()" [disabled]="!hayCambios()">
+            <button type="button" class="link-btn" (click)="confirmandoDeshacer.set(true)" [disabled]="!hayCambios()">
               <app-icono nombre="deshacer" /> Deshacer cambios
             </button>
           </div>
@@ -96,7 +96,8 @@
               <app-icono [nombre]="enPrueba() ? 'deshacer' : 'aplicar'" />
               {{ enPrueba() ? 'Restaurar' : 'Previsualizar' }}
             </button>
-            <button type="submit" class="btn btn--primary">
+            <button type="submit" class="btn btn--primary" [disabled]="sinCambiosPorGuardar()"
+              [title]="sinCambiosPorGuardar() ? 'Ya está guardada: no hay cambios' : ''">
               <app-icono nombre="check" [grosor]="2.4" />
               {{ editando() ? 'Guardar cambios' : 'Guardar paleta' }}
             </button>
@@ -216,14 +217,46 @@
 </app-modal>
 
 <!-- Advertencias de la paleta (al pulsar el triángulo, o antes de guardar/aplicar) -->
-<app-modal [abierto]="!!revision()" [titulo]="revision()?.accion === 'ver' ? 'Revisión de colores' : 'Esta paleta tiene advertencias'"
+<app-modal [abierto]="!!revision()"
+  [titulo]="revision()?.accion === 'ver' || !consejosRevision().length ? 'Revisión de colores' : 'Esta paleta tiene advertencias'"
   [antetitulo]="revision()?.nombre ?? ''" (cerrado)="revision.set(null)">
-  <app-consejos-paleta [consejos]="consejosRevision()" [ajustes]="ajustesRevision()" />
+  @if (paletaSugerida() === 'buscando') {
+    <p class="sugerida-buscando"><app-icono nombre="deshacer" /> Buscando una paleta parecida que cumpla con todo…</p>
+  } @else if (sugerida(); as sug) {
+    <section class="sugerida" aria-label="Paleta sugerida">
+      <div class="sugerida-cabecera">
+        <strong>Paleta sugerida</strong>
+        <span class="sugerida-estado">
+          {{ sug.restantes ? 'Quedan ' + sug.restantes + ' advertencias' : 'Cumple con todo' }}
+        </span>
+      </div>
+      <div class="sugerida-filas">
+        <span class="sugerida-etiqueta">Tu paleta</span>
+        <span class="sugerida-muestras">
+          @for (r of roles; track r.clave) { <i [style.background]="revision()!.colores[r.clave]" [title]="r.etiqueta + ' ' + revision()!.colores[r.clave]"></i> }
+        </span>
+        <span class="sugerida-etiqueta">Sugerida</span>
+        <span class="sugerida-muestras">
+          @for (r of roles; track r.clave) {
+            <i [style.background]="sug.colores[r.clave]" [class.cambio]="sug.cambios.includes(r.clave)"
+              [title]="r.etiqueta + ' ' + sug.colores[r.clave]"></i>
+          }
+        </span>
+      </div>
+      <p class="sugerida-cambios">
+        Cambia: @for (r of sug.cambios; track r; let ultimo = $last) { {{ nombreRol[r] }}{{ ultimo ? '' : ', ' }} }
+      </p>
+      <button type="button" class="btn btn--sm btn--primary" (click)="usarPaletaSugerida(sug)">Usar paleta sugerida</button>
+    </section>
+  }
+  <app-consejos-paleta [consejos]="consejosRevision()" [sugerencias]="sugerenciasRevision()" (usar)="usarSugerencia($event)" />
   <ng-container acciones>
     @switch (revision()?.accion) {
       @case ('guardar') {
         <button type="button" class="btn" (click)="revision.set(null)">Revisar colores</button>
-        <button type="button" class="btn btn--primary" (click)="continuar()">Guardar de todos modos</button>
+        <button type="button" class="btn btn--primary" (click)="continuar()">
+          {{ aplicarAlGuardar() ? 'Guardar y aplicar' : 'Guardar' }}{{ consejosRevision().length ? ' de todos modos' : '' }}
+        </button>
       }
       @case ('aplicar') {
         <button type="button" class="btn" (click)="revision.set(null)">Cancelar</button>
@@ -233,5 +266,14 @@
         <button type="button" class="btn btn--primary" (click)="revision.set(null)">Entendido</button>
       }
     }
+  </ng-container>
+</app-modal>
+
+<!-- Confirmación antes de deshacer los cambios sin guardar -->
+<app-modal [abierto]="confirmandoDeshacer()" titulo="¿Deshacer los cambios?" (cerrado)="confirmandoDeshacer.set(false)">
+  <p class="confirmar-texto">Se perderán los cambios que no hayas guardado.</p>
+  <ng-container acciones>
+    <button type="button" class="btn" (click)="confirmandoDeshacer.set(false)">Cancelar</button>
+    <button type="button" class="btn btn--primary" (click)="deshacerCambios()">Sí, deshacer</button>
   </ng-container>
 </app-modal>
