@@ -82,6 +82,15 @@ const ANCHO_VIRTUAL = 1280;
             </div>
             <span class="flecha">→</span>
           </div>
+          <!-- Selector de unidad (solo de muestra) -->
+          <div class="selector">
+            <span class="selector-boton">
+              <span class="selector-num">{{ unidades[0].romano }}</span>
+              <span class="selector-titulo">{{ unidades[0].titulo }}</span>
+              <span class="selector-total">1/{{ unidades.length }}</span>
+              <span class="selector-icono">⌄</span>
+            </span>
+          </div>
         </section>
       }
     </div>
@@ -176,6 +185,12 @@ const ANCHO_VIRTUAL = 1280;
     .numero { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; padding: 5px 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
     .titulo-unidad { font-family: var(--font-display); font-weight: 700; font-size: 46px; line-height: 1.05; letter-spacing: -.02em; max-width: 20ch; }
     .resumen { color: var(--muted); font-size: var(--fs-body); line-height: 1.5; max-width: 52ch; }
+    .selector { display: flex; justify-content: center; margin-top: 14px; }
+    .selector-boton { display: inline-flex; align-items: center; gap: 12px; height: 46px; padding: 0 14px 0 6px; background: var(--surface); border: 1px solid var(--line-strong); }
+    .selector-num { display: grid; place-items: center; min-width: 40px; height: 34px; background: var(--accent); color: var(--on-accent); font-family: var(--font-display); font-weight: 700; font-size: 14px; }
+    .selector-titulo { font-family: var(--font-display); font-weight: 600; font-size: 15px; }
+    .selector-total { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .selector-icono { color: var(--muted); line-height: 1; margin-top: -6px; }
     .flecha {
       position: absolute; right: 20px; top: calc(50% - 29px); width: 58px; height: 58px; border-radius: 50%;
       display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-size: 26px; line-height: 1;

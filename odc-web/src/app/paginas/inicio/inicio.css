@@ -30,7 +30,10 @@
 
 /* ------------------------------------------------------------ contenido */
 .contenido {
-  padding: clamp(40px, 8vh, 88px) var(--gutter);
+  /* Arriba: padding + título + margen = --alto-cabecera (el carrusel lo usa para que la tarjeta quepa) */
+  --relleno-arriba: clamp(16px, 3vh, 32px);
+  --alto-cabecera: calc(var(--relleno-arriba) + var(--t-subtitle) * 1.2 + clamp(10px, 2vh, 18px) + 16px);
+  padding: var(--relleno-arriba) var(--gutter) clamp(28px, 5vh, 56px);
   border-top: 1px solid var(--line);
   overflow-x: clip; /* el carrusel llega a los bordes sin crear desplazamiento horizontal en la página */
 }
@@ -40,7 +43,8 @@
   font-weight: 700;
   font-size: var(--t-subtitle);
   letter-spacing: -.02em;
-  margin-bottom: clamp(20px, 4vh, 36px);
+  line-height: 1.2;
+  margin-bottom: clamp(10px, 2vh, 18px);
 }
 
 /* El carrusel tiene sus propios estilos en componentes/carrusel-unidades.ts */
